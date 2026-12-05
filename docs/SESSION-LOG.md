@@ -6,6 +6,18 @@ start clean: **Done** (with PR numbers) · **Verified** (what was checked, how) 
 
 ---
 
+## 2026-12-05 — Records catch-up after three weeks
+
+**Done:** docs only. `docs/schema.md`: five migrations marked "prod pending" are live (checked on prod, read-only). `TASKS.md`: AI caches ticked (verify 8/8 on prod); the add-on item's "To tick" moved to her next add-on week; recipe-ingredients item notes #221 merged.
+
+**Verified:** prod read-only: columns/constraint for `20261105000001`, `20261105000002`, `20261107000001`, `20261114000001`; the AI-cache verify 8/8, with 57 + 4 cached answers. Vercel log search timed out (not re-checked).
+
+**Open / owed:** ask her about shrimp on the Nov 14 Penne; her next add-on week proves #251.
+
+**Next:** Cookbook cleanup (test data + typo), or wait for her next add-on week.
+
+---
+
 ## 2026-11-15 — Add-on missing from her list; sheet off the screen on iPhone
 
 **Done:** #247 merged and `20261114000001` applied (Matt; prod verify 9/9 re-run read-only). Her first real use: "Italian sausage" on Penne saved fine, but Update list had no sausage, the note still named it, and the sheet ran off her iPhone screen. Branch `fix/grocery-addons-layout`: server-side check that every add-on is on the list (follow-up question, then a "check amount" line), the sheet's notes read the list, the add-on box is 16px on phones (iPhone zoom).
