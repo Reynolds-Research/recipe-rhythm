@@ -119,4 +119,4 @@ publication on both. `fingerprint_public.sql` now also hashes the publication's 
 | B | `fingerprint_public.sql` | **identical** to A |
 | 5 | step 1 again | Success; 5 tables in the publication |
 
-For prod (Matt, SQL Editor): run step 1, then step 2 — expect 11 pass. Then merge the PR.
+Applied on prod by Matt 2026-12-05; checked read-only the same day (tables, rules, triggers, grants and the publication match preview; `rr_week_change_after()` body identical, md5 `7c39986f…`).

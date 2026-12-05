@@ -12,9 +12,21 @@ start clean: **Done** (with PR numbers) · **Verified** (what was checked, how) 
 
 **Verified:** preview rehearsal (verify 11/11, write checks 24/24, rollback fingerprint identical, re-applied); Vitest 1086/1086 with CI's placeholder env (30 new); ESLint + `lint:ds` clean; build OK.
 
-**Open / owed:** Matt applies `20261205000001` on prod + verify (11 pass) before merging; a real week on two phones (Realtime has only been tested with a fake channel).
+**Open / owed:** applied on prod by Matt 2026-12-05 (checked read-only: tables, rules, triggers, grants and Realtime match preview; trigger body identical); a real week on two phones (Realtime has only been tested with a fake channel).
 
 **Next:** after the two-phone week, tick "Who's ready"; then PRD-008 4b.
+
+---
+
+## 2026-12-05 — Records catch-up after three weeks
+
+**Done:** docs only. `docs/schema.md`: five migrations marked "prod pending" are live (checked on prod, read-only). `TASKS.md`: AI caches ticked (verify 8/8 on prod); the add-on item's "To tick" moved to her next add-on week; recipe-ingredients item notes #221 merged.
+
+**Verified:** prod read-only: columns/constraint for `20261105000001`, `20261105000002`, `20261107000001`, `20261114000001`; the AI-cache verify 8/8, with 57 + 4 cached answers. Vercel log search timed out (not re-checked).
+
+**Open / owed:** ask her about shrimp on the Nov 14 Penne; her next add-on week proves #251.
+
+**Next:** Cookbook cleanup (test data + typo), or wait for her next add-on week.
 
 ---
 
