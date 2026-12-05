@@ -54,7 +54,7 @@ into the SQL Editor is the only place they appear.
 2. **No notifications, chat or in-app nudges.** She texts him; the app holds the plan.
    (CONFIRMED: handoff option 1)
 3. **No roles or permissions.** (CONFIRMED)
-4. **No live sync.** Changes appear on refresh or next open. (INFERRED)
+4. ~~**No live sync.** Changes appear on refresh or next open. (INFERRED)~~ **Changed 2026-11-29 (Matt):** the Prep Table updates live (Supabase Realtime), because they leave the app open; it also reloads when the app comes back to the front. Notifications stay a non-goal (non-goal 2).
 5. **No per-person preferences or nutrition tracking.** (INFERRED; North Star non-goal)
 6. **Matt's existing recipes are not merged in.** The shared cookbook starts as hers.
    (CONFIRMED)

@@ -382,6 +382,36 @@ Derived from `src/pages/BrainstormMode.jsx:274,435` and the [ADR-001 Phase 1 mig
 | `assigned_at` | `timestamptz` NOT NULL | When it was handed over (default `now()`). Restarted by `cook_nights_reassigned` → `rr_cook_nights_reassigned()` when `cook_id` changes. With the first meal's `created_at` on that date it measures "nights filled within 2 days" (P1.1). |
 | `created_at`, `updated_at` | `timestamptz` NOT NULL | `updated_at` maintained by `cook_nights_set_updated_at` (`rr_set_updated_at()`). |
 
+### `public.week_ready` (Who's ready)
+**Added 2026-12-05** via [migration](../supabase/migrations/20261205000001_week_ready.sql). The weekly sign-in sheet behind "I'm done picking" (design A, Matt 2026-11-29). One row per household + week + person; no row = still picking; "Not done yet" deletes your row. Never blocks Confirm. Membership rules: everyone in the household reads it; insert / update / delete only your own row (`user_id = auth.uid()`). No anon access. In the Realtime publication.
+
+| Column | Type | Notes |
+|---|---|---|
+| `household_id` | `uuid` NOT NULL | Default `current_household_id()`. FK `households` `ON DELETE CASCADE`. |
+| `starts_on` | `date` NOT NULL | The week's Sunday (CHECK `week_ready_starts_on_sunday`). |
+| `user_id` | `uuid` NOT NULL | Who said done. Default `auth.uid()`. FK `auth.users` `ON DELETE CASCADE`. |
+| `done_at` | `timestamptz` NOT NULL | When ("Done 2 min ago"). Saying done again restarts it. |
+| `created_at`, `updated_at` | `timestamptz` NOT NULL | `updated_at` via `week_ready_set_updated_at`. |
+
+PK `(household_id, starts_on, user_id)`. Trigger `week_ready_reset_notes` → `rr_week_ready_reset_notes()`: an update or delete clears that person's `week_changes` for the week.
+
+### `public.week_changes` (the change note)
+**Added 2026-12-05**, same migration. After you said you're done for a week, a change you make to a day's meals in that week (add, remove, rename, move, add-on; not ticks or reordering) is recorded as what the day had → what it has now. Written **only** by triggers on `planned_meals` (`planned_meals_week_change_before` / `_after` → `rr_week_change_before()` / `rr_week_change_after()`, SECURITY DEFINER); members can read and delete (the app clears a week's notes after Confirm, Update list or Keep as is). Changing a day back removes its note. In the Realtime publication.
+
+| Column | Type | Notes |
+|---|---|---|
+| `household_id` | `uuid` NOT NULL | FK `households` `ON DELETE CASCADE`. |
+| `starts_on` | `date` NOT NULL | The week's Sunday. |
+| `planned_on` | `date` NOT NULL | The day that changed. |
+| `user_id` | `uuid` NOT NULL | Who changed it (they had said done). |
+| `before_meals` | `text` nullable | The day's meals when first changed (`rr_day_meals()`: names + add-ons in order); NULL = the day was empty. |
+| `after_meals` | `text` nullable | The day's meals now; NULL = now empty. |
+| `changed_at` | `timestamptz` NOT NULL | Last change. |
+
+PK `(household_id, starts_on, planned_on, user_id)`. Helpers: `rr_day_meals(uuid, date)`, `rr_week_start(date)`, `rr_note_days(text, planned_meals, planned_meals)`.
+
+**Realtime (2026-12-05):** `planned_meals`, `cook_nights`, `week_confirmations`, `week_ready` and `week_changes` are in the `supabase_realtime` publication, so the Prep Table on the other phone reloads on its own. The publication was empty before.
+
 ## Views
 
 ### `public.current_leftovers`
@@ -469,6 +499,7 @@ The repo's source-of-truth for schema changes is [`supabase/migrations/`](../sup
 | [`20261107000001_vault_ingredients_source_page.sql`](../supabase/migrations/20261107000001_vault_ingredients_source_page.sql) | 2026-11-07 (rehearsed on preview; on prod) | Recipes read from their link: `vault_ingredients_source_valid` also allows `'page'`. Constraint only; no row changes. Apply before deploying the app that writes `'page'`. Verify: `verify_20261107000001.sql`. Undo: `rollback_20261107000001.sql` (sets `'page'` labels to `NULL`, lists kept). |
 | [`20261108000001_cook_nights.sql`](../supabase/migrations/20261108000001_cook_nights.sql) | 2026-11-08 (rehearsed on preview 2026-11-07; applied to prod 2026-11-07, #236) | PRD-008 P0.5 data (phase 3a, Matt's nights): `cook_nights` + membership rules + 3 triggers; `household_members.display_name` + `rr_set_my_display_name()`. Additive; nothing reads it until 3b. Verify: [`verify_20261108000001.sql`](../supabase/migrations/verify_20261108000001.sql) (13 checks). Write checks: [`rehearsal/07_cook_nights_checks.sql`](../supabase/rehearsal/07_cook_nights_checks.sql) (19 scenarios, preview only). Undo: [`rollback_20261108000001.sql`](../supabase/migrations/rollback_20261108000001.sql). |
 | [`20261114000001_planned_meals_add_on.sql`](../supabase/migrations/20261114000001_planned_meals_add_on.sql) | 2026-11-14 (rehearsed on preview 2026-11-14; on prod 2026-11-15, verify 9/9) | Meal shapes: `planned_meals.add_on` (text, optional, 1–80 chars) + `rr_mark_week_changed()` also watches it. No row changes; security rules unchanged. **Apply before deploying the app that reads it** (the Prep Table selects `add_on`). Verify: [`verify_20261114000001.sql`](../supabase/migrations/verify_20261114000001.sql) (9 checks + 1 info). Write checks: [`rehearsal/08_add_on_checks.sql`](../supabase/rehearsal/08_add_on_checks.sql) (16 scenarios, preview only). Undo: [`rollback_20261114000001.sql`](../supabase/migrations/rollback_20261114000001.sql). |
+| [`20261205000001_week_ready.sql`](../supabase/migrations/20261205000001_week_ready.sql) | 2026-12-05 (rehearsed on preview 2026-12-05; on prod 2026-12-05) | Who's ready: `week_ready` (the "I'm done picking" sheet) + `week_changes` (change notes, written only by 2 new triggers on `planned_meals`) + reset trigger; five Prep Table tables added to the Realtime publication. Additive; no existing row changes. **Apply before deploying the app** (it reads both tables, but loads without them). Verify: [`verify_20261205000001.sql`](../supabase/migrations/verify_20261205000001.sql) (11 checks). Write checks: [`rehearsal/09_week_ready_checks.sql`](../supabase/rehearsal/09_week_ready_checks.sql) (24 scenarios, preview only). Undo: [`rollback_20261205000001.sql`](../supabase/migrations/rollback_20261205000001.sql). |
 | [`supabase/rehearsal/04_calendar_checks.sql`](../supabase/rehearsal/04_calendar_checks.sql), [`fingerprint_public.sql`](../supabase/rehearsal/fingerprint_public.sql) | 2026-11-02 | Preview-only: 27 scenarios (who can write, "changed since confirmed", re-running the copy) all undone; whole-`public` schema + data fingerprint for before/after-rollback comparison. |
 
 ## Related audit items + ADRs

@@ -6,6 +6,18 @@ start clean: **Done** (with PR numbers) · **Verified** (what was checked, how) 
 
 ---
 
+## 2026-12-05 — Who's ready (partner ready indicator, design A)
+
+**Done:** built design A (decided 2026-11-29, never started): migration `20261205000001` (`week_ready`, `week_changes`, Realtime), `src/lib/weekReady.js`, `ReadyCard.jsx`, Confirm's "Waiting on Matt" / "Confirm anyway", the change note and the after-Confirm banner wording, live reloads. PRD-008 non-goal 4 (no live sync) changed per Matt. Branch `claude/project-thread-eo3cjc`.
+
+**Verified:** preview rehearsal (verify 11/11, write checks 24/24, rollback fingerprint identical, re-applied); Vitest 1086/1086 with CI's placeholder env (30 new); ESLint + `lint:ds` clean; build OK.
+
+**Open / owed:** applied on prod by Matt 2026-12-05 (checked read-only: tables, rules, triggers, grants and Realtime match preview; trigger body identical); a real week on two phones (Realtime has only been tested with a fake channel).
+
+**Next:** after the two-phone week, tick "Who's ready"; then PRD-008 4b.
+
+---
+
 ## 2026-12-05 — Records catch-up after three weeks
 
 **Done:** docs only. `docs/schema.md`: five migrations marked "prod pending" are live (checked on prod, read-only). `TASKS.md`: AI caches ticked (verify 8/8 on prod); the add-on item's "To tick" moved to her next add-on week; recipe-ingredients item notes #221 merged.
