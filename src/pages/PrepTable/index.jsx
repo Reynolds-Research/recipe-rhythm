@@ -10,6 +10,7 @@ import AddMealSheet from './AddMealSheet'
 import DayChoiceSheet from './DayChoiceSheet'
 import WeekConfirm, { ChangedBanner } from './WeekConfirm'
 import GrocerySheet from './GrocerySheet'
+import ReadyCard from './ReadyCard'
 import { dayUnderPointer, dragAnnouncements, resolveDrop, usePrepTableSensors } from './dragDrop'
 
 /**
@@ -116,8 +117,13 @@ export default function PrepTable({ userId, today }) {
                   </section>
                 )}
 
+                {!pt.confirmation && (
+                  <ReadyCard ready={pt.ready} notes={pt.changeNotes} busy={pt.busy}
+                    onDone={pt.markDone} onNotDone={pt.markNotDone} />
+                )}
+
                 {pt.changedSinceConfirmed && !pt.making && (
-                  <ChangedBanner busy={pt.busy} onUpdate={pt.updateList} onKeep={pt.keepAsIs} />
+                  <ChangedBanner busy={pt.busy} notes={pt.afterConfirmNotes} onUpdate={pt.updateList} onKeep={pt.keepAsIs} />
                 )}
 
                 <DayButtons dayArgs={pt.dayArgs} onToggle={pt.toggleDay} disabled={pt.busy} />
@@ -171,6 +177,7 @@ export default function PrepTable({ userId, today }) {
                       giveLabel={pt.giveLabel}
                       onToggleNight={() => pt.toggleNight(date)}
                       pickedBy={pt.pickedBy}
+                      highlight={pt.highlights[date] ?? null}
                     />
                   ))}
                 </div>
@@ -185,6 +192,9 @@ export default function PrepTable({ userId, today }) {
                   busy={pt.busy}
                   making={pt.making}
                   notice={pt.notice}
+                  waitingOn={pt.ready.waitingOn}
+                  othersDone={pt.ready.othersDone}
+                  listWillUse={pt.listWillUse}
                   onConfirm={pt.confirm}
                   onMakeList={pt.updateList}
                   onOpenList={pt.openGroceries}

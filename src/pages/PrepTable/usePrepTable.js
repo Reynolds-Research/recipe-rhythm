@@ -17,6 +17,19 @@
  * them (Matt, 2026-11-07); your own empty nights get one suggestion straight
  * away ("pick something"). Nights load alongside the week but never stop it
  * loading: if they can't be read, the week just shows no nights.
+ *
+ * Who's ready (design A, Matt 2026-11-29): the person with handed-over
+ * nights taps "I'm done picking" (weekReady.js); the planner sees it, and
+ * any change they make after that as a note. Like nights, the sheet and
+ * notes never stop the week loading.
+ *
+ * Live updates (Matt, 2026-11-29: "we often don't close the app"): the
+ * Prep Table listens to Supabase Realtime for changes to this household's
+ * meals, nights, confirmation, sheet and notes, and reloads the week when
+ * one arrives (a short pause first, so a swap's two saves cause one reload).
+ * As a backup it also reloads when the app comes back to the front, in
+ * case the phone slept through a change. This replaces the old "no live
+ * sync" note (PRD non-goal 4) for the Prep Table only.
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -62,6 +75,20 @@ import {
   otherMember,
   takeBackNight,
 } from '../../lib/cookNights'
+import {
+  afterConfirmText,
+  changeText,
+  clearChanges,
+  loadChanges,
+  loadReady,
+  markDone as saveDone,
+  markNotDone as saveNotDone,
+  readyCard,
+} from '../../lib/weekReady'
+
+/** Tables whose changes should refresh the Prep Table on the other phone. */
+export const LIVE_TABLES = ['planned_meals', 'cook_nights', 'week_confirmations', 'week_ready', 'week_changes']
+const LIVE_PAUSE_MS = 400
 
 /**
  * Says which recipes the list couldn't really use, so a gap is never silent:
@@ -135,12 +162,20 @@ export function usePrepTable(userId, { today = formatLocalDate() } = {}) {
       console.warn('[PrepTable] nights load failed; showing none', err?.message || err)
       return []
     }),
+    loadReady(supabase, userId, start).catch((err) => {
+      console.warn('[PrepTable] ready sheet load failed; showing none', err?.message || err)
+      return []
+    }),
+    loadChanges(supabase, userId, start).catch((err) => {
+      console.warn('[PrepTable] change notes load failed; showing none', err?.message || err)
+      return []
+    }),
   ]), [userId, today])
 
   /** Show a load's result, unless a newer load has started since. */
-  const applyLoad = useCallback((seq, start, [w, m, t, c, n]) => {
+  const applyLoad = useCallback((seq, start, [w, m, t, c, n, r, ch]) => {
     if (seq !== loadSeq.current) return
-    setWeek({ ...w, weekStart: start, confirmation: c ?? null, nights: n ?? [] })
+    setWeek({ ...w, weekStart: start, confirmation: c ?? null, nights: n ?? [], ready: r ?? [], changes: ch ?? [] })
     setMaybe(m)
     setTray(t)
     setError(null)
@@ -182,6 +217,51 @@ export function usePrepTable(userId, { today = formatLocalDate() } = {}) {
       .then((m) => { if (!cancelled) setMembers(m) })
       .catch((err) => console.warn('[PrepTable] members load failed', err?.message || err))
     return () => { cancelled = true }
+  }, [userId])
+
+  // Live updates: reload the week when the other phone changes something.
+  // `busyRef` holds a reload back while a save is running (that save reloads
+  // anyway when it finishes); the pause folds a burst of events into one.
+  const busyRef = useRef(false)
+  useEffect(() => { busyRef.current = busy }, [busy])
+  const reloadRef = useRef(reload)
+  useEffect(() => { reloadRef.current = reload }, [reload])
+  useEffect(() => {
+    let cancelled = false
+    let channel = null
+    let timer = null
+    const later = () => {
+      clearTimeout(timer)
+      timer = setTimeout(() => {
+        if (cancelled) return
+        if (busyRef.current) later()
+        else reloadRef.current()
+      }, LIVE_PAUSE_MS)
+    }
+    if (typeof supabase.channel === 'function') {
+      getHouseholdId(supabase, userId).then((hid) => {
+        if (cancelled || !hid) return
+        channel = supabase.channel(`prep-table-${hid}`)
+        for (const table of LIVE_TABLES) {
+          // Inserts and updates: only this household's rows. Deletes can't be
+          // filtered by Realtime (they carry only the key), so any delete
+          // on these tables triggers a (cheap) reload.
+          for (const event of ['INSERT', 'UPDATE']) {
+            channel.on('postgres_changes', { event, schema: 'public', table, filter: `household_id=eq.${hid}` }, later)
+          }
+          channel.on('postgres_changes', { event: 'DELETE', schema: 'public', table }, later)
+        }
+        channel.subscribe()
+      }).catch((err) => console.warn('[PrepTable] live updates off', err?.message || err))
+    }
+    const onShow = () => { if (document.visibilityState === 'visible') later() }
+    document.addEventListener('visibilitychange', onShow)
+    return () => {
+      cancelled = true
+      clearTimeout(timer)
+      document.removeEventListener('visibilitychange', onShow)
+      if (channel) supabase.removeChannel(channel)
+    }
   }, [userId])
 
   // Cookbook etc.: once.
@@ -496,6 +576,46 @@ export function usePrepTable(userId, { today = formatLocalDate() } = {}) {
     setProposals((p) => without(p, date))
   }
 
+  // ---- Who's ready ---------------------------------------------------------
+  const ready = useMemo(() => current?.ready ?? [], [current])
+  const changes = useMemo(() => current?.changes ?? [], [current])
+  const card = useMemo(() => readyCard({
+    members, viewerId: userId, dates, nightsByDate, mealsByDate, ready, changes,
+  }), [members, userId, dates, nightsByDate, mealsByDate, ready, changes])
+  /** Changes the OTHER person made after saying done (your own aren't news). */
+  const theirChanges = useMemo(() => changes.filter((c) => c.user_id !== userId), [changes, userId])
+
+  /** "I'm done picking" / "Not done yet" for the week on screen. */
+  const markDone = () => (busy ? false
+    : act(() => saveDone(supabase, userId, weekStart), "Couldn't save that you're done. Try again."))
+  const markNotDone = () => (busy ? false
+    : act(() => saveNotDone(supabase, userId, weekStart), "Couldn't save that. Try again."))
+
+  /** Once the grocery list has caught up, the notes have done their job. */
+  const settleNotes = async () => {
+    if (!changes.length) return
+    try {
+      await clearChanges(supabase, userId, weekStart)
+    } catch (err) {
+      console.warn('[PrepTable] clearing change notes failed', err?.message || err)
+    }
+  }
+
+  /**
+   * Days to outline: a day the other person changed after saying done, and,
+   * once everyone else is done, your own days still empty ("Your last pick").
+   */
+  const highlights = useMemo(() => {
+    const out = {}
+    for (const c of theirChanges) if (c.after_meals) out[c.planned_on] = 'changed'
+    if (card.show && card.othersDone.length && !card.waitingOn) {
+      for (const d of emptyUpcoming) {
+        if (!nightsByDate[d] || nightsByDate[d].cook_id === userId) out[d] = 'last'
+      }
+    }
+    return out
+  }, [theirChanges, card, emptyUpcoming, nightsByDate, userId])
+
   // ---- Confirm the week + groceries (2b-3) ------------------------------
   const confirmation = current?.confirmation ?? null
 
@@ -588,6 +708,7 @@ export function usePrepTable(userId, { today = formatLocalDate() } = {}) {
     await reload()
     if (message) setError(message)
     if (made) {
+      await settleNotes()
       setNotice(thinRecipesNote(made))
       openGroceries(made.listId)
     }
@@ -631,7 +752,10 @@ export function usePrepTable(userId, { today = formatLocalDate() } = {}) {
   /** "Keep as is": the list stays, the prompt goes. */
   const keepAsIs = () => {
     if (busy || !confirmation) return false
-    return act(() => keepListAsIs(supabase, confirmation), "Couldn't save that. Try again.")
+    return act(async () => {
+      await keepListAsIs(supabase, confirmation)
+      await settleNotes()
+    }, "Couldn't save that. Try again.")
   }
 
   return {
@@ -679,6 +803,16 @@ export function usePrepTable(userId, { today = formatLocalDate() } = {}) {
     dismissProposal,
     confirmation,
     changedSinceConfirmed: Boolean(confirmation?.changed_at),
+    ready: card,
+    markDone,
+    markNotDone,
+    // Before Confirm: "Thu: Matt swapped Shrimp fried rice for Chicken curry."
+    changeNotes: confirmation ? [] : theirChanges.map((c) => changeText(c, members, userId)),
+    // After Confirm: the banner says who changed what.
+    afterConfirmNotes: confirmation ? theirChanges.map((c) => afterConfirmText(c, members)) : [],
+    // "The grocery list will use Chicken curry." under Confirm.
+    listWillUse: confirmation ? [] : theirChanges.map((c) => c.after_meals).filter(Boolean),
+    highlights,
     canConfirm: !confirmation && meals.length > 0 && addDays(weekStart, 6) >= today,
     emptyDays,
     emptyDetails,

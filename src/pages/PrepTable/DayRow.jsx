@@ -234,6 +234,7 @@ export default function DayRow({
   giveLabel = null,      // "Give to Matt" / null
   onToggleNight,
   pickedBy = () => null, // meal → "Matt picked this" / null
+  highlight = null,      // 'changed' (the other person changed it after "done") | 'last' (your last pick) | null
 }) {
   const { weekday, monthDay } = dateLabel(date)
   const mine = nightLabel === 'Your night'
@@ -252,7 +253,8 @@ export default function DayRow({
       aria-label={`${weekday} ${monthDay}`}
       data-date={date}
       data-drop-over={isOver || undefined}
-      className={`card p-3 space-y-2 transition-colors ${isOver ? 'bg-brand-50' : ''} ${mine && empty && !isPast ? 'border-2 border-brand-600' : ''}`}
+      data-highlight={highlight || undefined}
+      className={`card p-3 space-y-2 transition-colors ${isOver ? 'bg-brand-50' : ''} ${(mine && empty && !isPast) || highlight ? 'border-2 border-brand-600' : ''}`}
     >
       <header className="flex items-center justify-between gap-2">
         <h3 className="font-bold text-gray-900">
@@ -283,6 +285,7 @@ export default function DayRow({
       ))}
 
       {empty && mine && !isPast && <p className="font-semibold text-gray-900">Pick something</p>}
+      {empty && !mine && highlight === 'last' && <p className="font-semibold text-gray-900">Your last pick</p>}
 
       {empty && theirs && !isPast && (
         <div className="rounded-xl border-2 border-dashed border-cream-200 px-3 py-2 min-h-[48px] flex flex-col justify-center">

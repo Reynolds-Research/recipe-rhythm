@@ -6,6 +6,18 @@ start clean: **Done** (with PR numbers) · **Verified** (what was checked, how) 
 
 ---
 
+## 2026-12-05 — Who's ready (partner ready indicator, design A)
+
+**Done:** built design A (decided 2026-11-29, never started): migration `20261205000001` (`week_ready`, `week_changes`, Realtime), `src/lib/weekReady.js`, `ReadyCard.jsx`, Confirm's "Waiting on Matt" / "Confirm anyway", the change note and the after-Confirm banner wording, live reloads. PRD-008 non-goal 4 (no live sync) changed per Matt. Branch `claude/project-thread-eo3cjc`.
+
+**Verified:** preview rehearsal (verify 11/11, write checks 24/24, rollback fingerprint identical, re-applied); Vitest 1086/1086 with CI's placeholder env (30 new); ESLint + `lint:ds` clean; build OK.
+
+**Open / owed:** Matt applies `20261205000001` on prod + verify (11 pass) before merging; a real week on two phones (Realtime has only been tested with a fake channel).
+
+**Next:** after the two-phone week, tick "Who's ready"; then PRD-008 4b.
+
+---
+
 ## 2026-11-15 — Add-on missing from her list; sheet off the screen on iPhone
 
 **Done:** #247 merged and `20261114000001` applied (Matt; prod verify 9/9 re-run read-only). Her first real use: "Italian sausage" on Penne saved fine, but Update list had no sausage, the note still named it, and the sheet ran off her iPhone screen. Branch `fix/grocery-addons-layout`: server-side check that every add-on is on the list (follow-up question, then a "check amount" line), the sheet's notes read the list, the add-on box is 16px on phones (iPhone zoom).

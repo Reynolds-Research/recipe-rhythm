@@ -179,7 +179,10 @@ describe('her phone: handing a night to Matt', () => {
       nights: [{ cooks_on: '2026-11-03', cook_id: MATT }],
     })
     renderAs(HER)
-    await userEvent.click(await screen.findByRole('button', { name: /Confirm the week/ }))
+    // Who's ready: Matt hasn't said he's done, so Confirm reads "Waiting on
+    // Matt" with "Confirm anyway" (never blocking); that opens the same check.
+    expect(await screen.findByText('Waiting on Matt')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Confirm anyway' }))
     const section = screen.getByRole('region', { name: 'Confirm the week' })
     expect(section).toHaveTextContent('Tue Nov 3 is Matt’s night. Nothing picked yet.')
     expect(section).toHaveTextContent('Wed Nov 4 and Thu Nov 5 have no meal yet. The grocery list will skip them.')

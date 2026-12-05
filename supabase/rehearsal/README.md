@@ -99,3 +99,24 @@ the rollback's restored body is prod's exact one. `fingerprint_public.sql` now a
 | 5 | step 1 twice (idempotent), then a column/rule/trigger check | 1 column, 1 rule, trigger watches `add_on` |
 
 For prod (Matt, SQL Editor): run step 1, then step 2 — expect 9 PASS + 1 info. Then merge the PR.
+
+## Who's ready — `week_ready` + `week_changes` (2026-12-05)
+
+`20261205000001_week_ready.sql`: the "I'm done picking" sheet, the change notes (written only by two
+new triggers on `planned_meals`) and the Realtime publication. Before rehearsing, preview was checked
+against prod (read-only): same `planned_meals` and `cook_nights` columns, triggers and
+`rr_mark_week_changed()` body, the same membership helper, and an empty `supabase_realtime`
+publication on both. `fingerprint_public.sql` now also hashes the publication's tables and the
+`cook_nights` rows.
+
+| Step | Run | Result on preview, 2026-12-05 |
+|---|---|---|
+| A | `fingerprint_public.sql` | `857b0880…` / 1180 / `b1db8f84…` |
+| 1 | `../migrations/20261205000001_week_ready.sql` | Success |
+| 2 | `../migrations/verify_20261205000001.sql` | 11/11 pass |
+| 3 | `09_week_ready_checks.sql` | 24/24 pass (all undone) |
+| 4 | `../migrations/rollback_20261205000001.sql` | false, false, false, 0 |
+| B | `fingerprint_public.sql` | **identical** to A |
+| 5 | step 1 again | Success; 5 tables in the publication |
+
+For prod (Matt, SQL Editor): run step 1, then step 2 — expect 11 pass. Then merge the PR.

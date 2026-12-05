@@ -24,6 +24,8 @@ WITH s AS (
   UNION ALL SELECT 'view ' || viewname || ' ' || md5(definition) FROM pg_views WHERE schemaname = 'public'
   UNION ALL SELECT 'acl ' || table_name || ' ' || grantee || ' ' || privilege_type
     FROM information_schema.role_table_grants WHERE table_schema = 'public'
+  -- added 2026-12-05 (week_ready): which tables send live updates
+  UNION ALL SELECT 'pub ' || pubname || ' ' || tablename FROM pg_publication_tables WHERE schemaname = 'public'
 ), d AS (
   SELECT 'vault ' || md5(coalesce(string_agg(t::text, '|' ORDER BY t.id), '')) AS x FROM public.vault t
   UNION ALL SELECT 'meals ' || md5(coalesce(string_agg(t::text, '|' ORDER BY t.id), '')) FROM public.meals t
@@ -39,6 +41,8 @@ WITH s AS (
   -- added 2026-11-14 for the add-on migration, which adds a column to planned_meals
   UNION ALL SELECT 'planned_meals ' || md5(coalesce(string_agg(t::text, '|' ORDER BY t.id), '')) FROM public.planned_meals t
   UNION ALL SELECT 'week_confirmations ' || md5(coalesce(string_agg(t::text, '|' ORDER BY t.id), '')) FROM public.week_confirmations t
+  -- added 2026-12-05 (week_ready)
+  UNION ALL SELECT 'cook_nights ' || md5(coalesce(string_agg(t::text, '|' ORDER BY t.household_id, t.cooks_on), '')) FROM public.cook_nights t
 )
 SELECT md5(string_agg(x, E'\n' ORDER BY x)) AS schema_fp, count(*) AS schema_n,
        (SELECT md5(string_agg(x, E'\n' ORDER BY x)) FROM d) AS data_fp
