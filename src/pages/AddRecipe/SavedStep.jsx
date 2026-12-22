@@ -13,7 +13,7 @@ const ROW = 'w-full min-h-[44px] flex items-center gap-4 px-5 py-4 text-left dis
 const nextPosition = (meals) => meals.reduce((max, m) => Math.max(max, (m.position ?? 0) + 1), 0)
 
 /** Step 3: it's in the Cookbook. Cook it soon? */
-export default function SavedStep({ userId, recipe, onAnother }) {
+export default function SavedStep({ userId, active, recipe, onAnother }) {
   const [nights, setNights] = useState(null) // { dates, meals, today } while the sheet is open
   const [planned, setPlanned] = useState(null)
   const [error, setError] = useState(null)
@@ -97,7 +97,7 @@ export default function SavedStep({ userId, recipe, onAnother }) {
       <button type="button" onClick={onAnother} className="btn-secondary">Add another recipe</button>
 
       <DayChoiceSheet
-        meal={nights ? { name: recipe.name } : null}
+        meal={active && nights ? { name: recipe.name } : null}
         dates={nights?.dates ?? []}
         today={nights?.today ?? ''}
         onChoose={chooseNight}

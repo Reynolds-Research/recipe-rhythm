@@ -13,7 +13,9 @@ vi.mock('../lib/supabase', () => ({
 }))
 vi.mock('../pages/PrepTable', () => ({ default: () => <p>the prep table</p> }))
 vi.mock('../pages/AddRecipe', () => ({
-  default: ({ onOpenRecipe }) => <button onClick={() => onOpenRecipe('r1')}>open r1</button>,
+  default: ({ active, onOpenRecipe }) => (
+    <><button onClick={() => onOpenRecipe('r1')}>open r1</button><input aria-label="half-typed" data-active={active} /></>
+  ),
 }))
 vi.mock('../pages/Vault', () => ({
   default: ({ onAddRecipe }) => (
@@ -46,5 +48,20 @@ describe('App tabs', () => {
     await user.click(screen.getByRole('button', { name: /add from the cookbook/ }))
     await user.click(screen.getByRole('button', { name: 'open r1' }))
     expect(screen.getByRole('button', { name: 'add from the cookbook, open: r1' })).toBeInTheDocument()
+  })
+
+  it('Forage starts when first opened, then stays as she left it, hidden, on other tabs', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+    const forage = await screen.findByRole('button', { name: 'Forage' })
+    expect(screen.queryByLabelText('half-typed')).toBeNull()
+    await user.click(forage)
+    await user.type(screen.getByLabelText('half-typed'), 'tac')
+    await user.click(screen.getByRole('button', { name: 'Prep Table' }))
+    expect(screen.getByLabelText('half-typed')).not.toBeVisible()
+    expect(screen.getByLabelText('half-typed')).toHaveAttribute('data-active', 'false')
+    await user.click(forage)
+    expect(screen.getByLabelText('half-typed')).toBeVisible()
+    expect(screen.getByLabelText('half-typed')).toHaveValue('tac')
   })
 })

@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 
 // PRD-009 phase 2: Find → Check → Saved. The AI read, the Cookbook save and
 // the plan writes are faked at their edges; the draft logic is real.
-const vault = vi.hoisted(() => ({ recipes: [], addRecipe: vi.fn(), addExtra: vi.fn(), extrasByCategory: {} }))
+const vault = vi.hoisted(() => ({ recipes: [], addRecipe: vi.fn(), addExtra: vi.fn(), refresh: vi.fn(), extrasByCategory: {} }))
 vi.mock('../../Vault/useVault', () => ({ useVault: () => vault }))
 vi.mock('../../../lib/supabase', () => ({ supabase: { fake: true } }))
 vi.mock('../../../lib/recipeIngredients', async (importOriginal) => ({
@@ -301,7 +301,7 @@ describe('Check', () => {
     }
   })
 
-  it('leaving and coming back: still there, edits included; after a save, back to Find', async () => {
+  it('the app closed and opened again: still there, edits included; after a save, back to Find', async () => {
     let view = show()
     await toCheck()
     await user.type(screen.getByLabelText('Name'), ' Two')
@@ -315,103 +315,79 @@ describe('Check', () => {
     expect(screen.getByText('Found something good?')).toBeInTheDocument()
   })
 
-  it('leaving while it reads: the recipe is waiting when she returns', async () => {
+})
+
+// App keeps the screen running, hidden, while she's on another tab.
+describe('Switching tabs', () => {
+  const at = (active) => <AddRecipe userId="u1" active={active} onOpenRecipe={onOpenRecipe} />
+
+  it('a reading carries on; she comes back to it, or to the recipe', async () => {
     let finish
     readIngredients.mockImplementation(() => new Promise((r) => { finish = r }))
-    const view = show()
+    const view = render(at(true))
     await shots()
     await vi.waitFor(() => expect(finish).toBeTypeOf('function'))
-    view.unmount()
+    view.rerender(at(false))
+    view.rerender(at(true))
+    expect(screen.getByText('Reading…')).toBeInTheDocument()
+    view.rerender(at(false))
+    window.scrollTo.mockClear()
     await act(async () => finish(result()))
-    show()
+    expect(window.scrollTo).not.toHaveBeenCalled() // she's reading another tab
+    view.rerender(at(true))
     expect(screen.getByLabelText('Name')).toHaveValue('Skillet Gnocchi')
   })
 
-  describe('…but an old reading never gets in the way of a newer recipe', () => {
-    // She picks screenshots, leaves while they're read, comes back and picks others.
+  it('a slow save carries on, and can’t be started twice or edited meanwhile', async () => {
     let finish
-    async function twoReadings() {
-      finish = []
-      readIngredients.mockImplementation(() => new Promise((r) => { finish.push(r) }))
-      const first = show()
-      await shots()
-      await vi.waitFor(() => expect(finish).toHaveLength(1))
-      first.unmount()
-      const second = show()
-      await shots()
-      await vi.waitFor(() => expect(finish).toHaveLength(2))
-      return second
-    }
-    const chili = () => result({ components: { name: 'Turkey Chili' } })
+    vault.addRecipe.mockImplementation(() => new Promise((r) => { finish = r }))
+    const view = render(at(true))
+    await toCheck()
+    await user.click(button('Save to Cookbook'))
+    view.rerender(at(false))
+    view.rerender(at(true))
+    expect(button('Saving…')).toBeDisabled()
+    expect(button('Back')).toBeDisabled()
+    expect(screen.getByLabelText('Name')).toBeDisabled()
+    await act(async () => finish({ ok: true, id: 'new-1', name: 'Skillet Gnocchi' }))
+    expect(vault.addRecipe).toHaveBeenCalledTimes(1)
+    expect(screen.getByText('Skillet Gnocchi is in your Cookbook')).toBeInTheDocument()
+  })
 
-    // She adds screenshots at Check, leaves while they're read, and comes back to Check.
-    it.each([
-      ['saves it', async () => { await user.click(button('Save to Cookbook')); await screen.findByText('Skillet Gnocchi is in your Cookbook') }, null],
-      ['goes Back', async () => { await user.click(button('Back')) }, null],
-      ['renames it', async () => { await user.type(screen.getByLabelText('Name'), ' Two') }, 'Skillet Gnocchi Two'],
-    ])('she returns and %s before the old one finishes', async (_what, doIt, kept) => {
-      readIngredients.mockResolvedValue(result({ source: 'estimated' }))
-      const first = show()
-      await toCheck()
-      let done
-      readIngredients.mockImplementation(() => new Promise((r) => { done = r }))
-      await user.upload(screen.getByLabelText('Add screenshots'), [file('a.png')])
-      await vi.waitFor(() => expect(done).toBeTypeOf('function'))
-      first.unmount()
-      const second = show()
-      await doIt()
-      await act(async () => done(result()))
-      second.unmount()
-      show()
-      if (kept) expect(screen.getByLabelText('Name')).toHaveValue(kept)
-      else expect(screen.getByText('Found something good?')).toBeInTheDocument()
-    })
+  it('a save that finishes while she’s away says so when she returns', async () => {
+    let finish
+    vault.addRecipe.mockImplementation(() => new Promise((r) => { finish = r }))
+    const view = render(at(true))
+    await toCheck()
+    await user.click(button('Save to Cookbook'))
+    view.rerender(at(false))
+    await act(async () => finish({ ok: true, id: 'new-1', name: 'Skillet Gnocchi' }))
+    view.rerender(at(true))
+    expect(screen.getByText('Skillet Gnocchi is in your Cookbook')).toBeInTheDocument()
+  })
 
-    it('a slow save that ends after she left and started another', async () => {
-      let saved
-      vault.addRecipe.mockImplementation(() => new Promise((r) => { saved = r }))
-      const first = show()
-      await toCheck()
-      await user.click(button('Save to Cookbook'))
-      first.unmount()
-      show()
-      await user.click(button('Back'))
-      let done
-      readIngredients.mockImplementation(() => new Promise((r) => { done = r }))
-      await shots()
-      await vi.waitFor(() => expect(done).toBeTypeOf('function'))
-      await act(async () => saved({ ok: true, id: 'new-1', name: 'Skillet Gnocchi' }))
-      await act(async () => done(chili()))
-      expect(screen.getByLabelText('Name')).toHaveValue('Turkey Chili')
-    })
+  it('a spelling question waits for her instead of popping up on another tab', async () => {
+    let finish
+    normalizeMealName.mockImplementation(() => new Promise((r) => { finish = r }))
+    const view = render(at(true))
+    await toCheck()
+    await user.type(screen.getByLabelText('Name'), 'x')
+    await user.click(button('Save to Cookbook'))
+    view.rerender(at(false))
+    await act(async () => finish({ corrected: 'Skillet Gnocchi', hasChanges: true }))
+    expect(screen.queryByText('Did you mean…?')).toBeNull()
+    view.rerender(at(true))
+    expect(screen.getByText('Did you mean…?')).toBeInTheDocument()
+  })
 
-    it('the old one finishes first', async () => {
-      await twoReadings()
-      await act(async () => finish[0](result()))
-      expect(screen.getByText('Reading…')).toBeInTheDocument()
-      await act(async () => finish[1](chili()))
-      expect(screen.getByLabelText('Name')).toHaveValue('Turkey Chili')
-    })
-
-    it('the old one finishes last', async () => {
-      const view = await twoReadings()
-      await act(async () => finish[1](chili()))
-      await act(async () => finish[0](result()))
-      view.unmount()
-      show()
-      expect(screen.getByLabelText('Name')).toHaveValue('Turkey Chili')
-    })
-
-    it('the old one finishes after the new one is saved', async () => {
-      const view = await twoReadings()
-      await act(async () => finish[1](chili()))
-      await user.click(button('Save to Cookbook'))
-      await screen.findByText('Turkey Chili is in your Cookbook')
-      await act(async () => finish[0](result()))
-      view.unmount()
-      show()
-      expect(screen.getByText('Found something good?')).toBeInTheDocument()
-    })
+  it('back after a save: Find, with the recipes fetched again', async () => {
+    const view = render(at(true))
+    await toSaved()
+    expect(vault.refresh).not.toHaveBeenCalled()
+    view.rerender(at(false))
+    view.rerender(at(true))
+    expect(screen.getByText('Found something good?')).toBeInTheDocument()
+    expect(vault.refresh).toHaveBeenCalledTimes(1)
   })
 })
 

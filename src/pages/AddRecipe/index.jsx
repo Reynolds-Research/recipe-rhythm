@@ -13,24 +13,23 @@ import WordsStep from './WordsStep'
 import CheckStep from './CheckStep'
 import SavedStep from './SavedStep'
 
-// A reading's answer counts only if she has done nothing since it started: no
-// other reading, edit, Save or Back (each moves this number on). It lives
-// outside the screen because a reading carries on when she switches tabs.
-const reads = { latest: 0 }
-
 /**
  * AddRecipe: add a recipe as she finds it (PRD-009).
  *
  * Mental model: a short hallway with three rooms. Find (how did you find it?),
  * Check (does this look right?), Saved (cook it soon?). Between Find and Check
  * the AI reads what she gave it into a draft (src/lib/recipeDraft.js). Only
- * Save writes to the Cookbook. The draft is also kept on the phone, so a tab
- * switch or a trip to Instagram doesn't lose it.
+ * Save writes to the Cookbook.
  *
- * @param {{ userId: string, onOpenRecipe: (id: string) => void }} props
+ * App keeps this screen running, hidden, while she's on another tab (`active`
+ * false), so a reading or a save carries on and she comes back to the same
+ * spot. The draft is also kept on the phone, for when iOS closes the app while
+ * she's in Instagram.
+ *
+ * @param {{ userId: string, active?: boolean, onOpenRecipe: (id: string) => void }} props
  */
-export default function AddRecipe({ userId, onOpenRecipe }) {
-  const { recipes, addRecipe, extrasByCategory, addExtra } = useVault(userId)
+export default function AddRecipe({ userId, active = true, onOpenRecipe }) {
+  const { recipes, addRecipe, extrasByCategory, addExtra, refresh } = useVault(userId)
   const { trigger } = useHaptics()
 
   const [draft, setDraft] = useState(() => loadDraft(userId))
@@ -46,13 +45,25 @@ export default function AddRecipe({ userId, onOpenRecipe }) {
   const [saved, setSaved] = useState(null)         // { id, name, existing }
   const [photo, setPhoto] = useState(null)         // { file, url }
 
+  const readSeq = useRef(0)   // Back while reading: the late answer is ignored
   const saving = useRef(false)
-  const onScreen = useRef(true)
-  useEffect(() => {
-    onScreen.current = true
-    return () => { onScreen.current = false }
-  }, [])
 
+  // Leaving after a save: next time starts at Find. (A save that finishes while
+  // she's away still says so when she returns.)
+  const [wasActive, setWasActive] = useState(active)
+  if (active !== wasActive) {
+    setWasActive(active)
+    if (!active && step === 'saved') setStep('find')
+  }
+
+  // Coming back: the newest recipes may have changed in the Cookbook.
+  const shownBefore = useRef(false)
+  const onScreen = useRef(active)
+  useEffect(() => {
+    onScreen.current = active
+    if (active && shownBefore.current) refresh()
+    if (active) shownBefore.current = true
+  }, [active, refresh])
   useEffect(() => () => { if (photo) URL.revokeObjectURL(photo.url) }, [photo])
 
   const goTo = (next) => {
@@ -60,15 +71,15 @@ export default function AddRecipe({ userId, onOpenRecipe }) {
     setMessage(null)
     setDuplicate(null)
     setStep(next)
-    window.scrollTo?.(0, 0)
+    if (onScreen.current) window.scrollTo?.(0, 0)
   }
 
   const read = async (makeDraft) => {
-    const mine = ++reads.latest
+    const seq = ++readSeq.current
     setReading(true)
     setError(null)
     const result = await makeDraft()
-    if (mine !== reads.latest) return
+    if (seq !== readSeq.current) return
     setReading(false)
     if (!result.ok) {
       setError(result.message)
@@ -83,12 +94,11 @@ export default function AddRecipe({ userId, onOpenRecipe }) {
   }
 
   const cancelReading = () => {
-    reads.latest++
+    readSeq.current++
     setReading(false)
   }
 
   const changeDraft = (patch) => {
-    reads.latest++
     const next = { ...draft, ...patch }
     setDraft(next)
     saveDraft(userId, next)
@@ -96,7 +106,6 @@ export default function AddRecipe({ userId, onOpenRecipe }) {
   }
 
   const startOver = (next) => {
-    reads.latest++
     clearDraft(userId)
     setDraft(null)
     setReadName(null)
@@ -112,10 +121,7 @@ export default function AddRecipe({ userId, onOpenRecipe }) {
 
   const persist = async (name) => {
     setError(null)
-    const mine = reads.latest
     const result = await addRecipe({ ...draft, name, imageFile: photo?.file ?? null })
-    // She left while it saved and has moved on: don't touch what she's doing now.
-    if (!onScreen.current && mine !== reads.latest) return
     if (result.ok) {
       trigger('success')
       finish({ id: result.id, name: result.name })
@@ -221,14 +227,14 @@ export default function AddRecipe({ userId, onOpenRecipe }) {
               />
             )}
             {step === 'saved' && (
-              <SavedStep userId={userId} recipe={saved} onAnother={() => goTo('find')} />
+              <SavedStep userId={userId} active={active} recipe={saved} onAnother={() => goTo('find')} />
             )}
           </>
         )}
       </div>
 
       <MealNameConfirmSheet
-        isOpen={!!nameConfirm}
+        isOpen={active && !!nameConfirm}
         original={nameConfirm?.original || ''}
         corrected={nameConfirm?.corrected || ''}
         onAccept={() => confirmName(nameConfirm.corrected)}

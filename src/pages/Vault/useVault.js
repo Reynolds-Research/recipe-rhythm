@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useCallback, useState, useEffect } from 'react'
 import { supabase } from '../../lib/supabase'
 import { getHouseholdId } from '../../lib/household'
 import { analyzeRecipe } from '../../lib/analyzeRecipe'
@@ -106,6 +106,12 @@ export function useVault(userId) {
     setLoading(true)
     applyRecipes(await queryRecipes(userId))
   }
+
+  // Quietly fetch again, e.g. when she comes back to a screen that stayed open.
+  const refresh = useCallback(
+    () => queryRecipes(userId).then((merged) => { if (merged) setRecipes(merged) }),
+    [userId],
+  )
 
   // First load. `loading` starts true, so nothing is set before the query;
   // the result is applied in the callback, and dropped if the hook unmounts
@@ -612,6 +618,7 @@ export function useVault(userId) {
     extrasByCategory,
     addExtra,
     addRecipe,
+    refresh,
     addSuggestion,
     deleteRecipe,
     restoreRecipe,

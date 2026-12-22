@@ -19,6 +19,7 @@ export default function App() {
   const [session, setSession]         = useState(null)
   const [loadingSession, setLoadingSession] = useState(true)
   const [page, setPage]               = useState('brainstorm')
+  const [addOpened, setAddOpened]     = useState(false)
   const [menuOpen, setMenuOpen]       = useState(false)
 
   useEffect(() => {
@@ -44,6 +45,11 @@ export default function App() {
 
   const userId = session.user.id
 
+  const openPage = (id) => {
+    if (id === 'add') setAddOpened(true)
+    setPage(id)
+  }
+
   // The Cookbook opens whichever card this key names.
   const openRecipe = (id) => {
     sessionStorage.setItem('vault-expanded-id', id)
@@ -64,9 +70,6 @@ export default function App() {
 
       <ErrorBoundary>
       <main>
-        {page === 'add' && (
-          <AddRecipe userId={userId} onOpenRecipe={openRecipe} />
-        )}
         {page === 'brainstorm' && (
           <PrepTable userId={userId} />
         )}
@@ -74,7 +77,7 @@ export default function App() {
           <CalendarView userId={userId} />
         )}
         {page === 'vault' && (
-          <Vault userId={userId} onAddRecipe={() => setPage('add')} />
+          <Vault userId={userId} onAddRecipe={() => openPage('add')} />
         )}
         {/* TODO: convert page-state routing to <NavLink> + <Route> (react-router is already installed). */}
         {page === 'settings' && (
@@ -82,6 +85,13 @@ export default function App() {
         )}
         {page === 'about' && (
           <About onBack={() => setPage('settings')} />
+        )}
+        {/* Once opened, Forage stays running (hidden) on other tabs, so a recipe
+            being read or saved isn't interrupted. */}
+        {addOpened && (
+          <div hidden={page !== 'add'}>
+            <AddRecipe key={userId} userId={userId} active={page === 'add'} onOpenRecipe={openRecipe} />
+          </div>
         )}
       </main>
       </ErrorBoundary>
@@ -95,7 +105,7 @@ export default function App() {
         ].map(({ id, label, Icon }) => (
           <button
             key={id}
-            onClick={() => setPage(id)}
+            onClick={() => openPage(id)}
             className={`flex-1 flex flex-col items-center gap-1 py-3 text-xs font-medium tracking-wide uppercase transition-all
               ${page === id ? 'text-brand-500 scale-110' : 'text-gray-500 hover:text-gray-600'}`}
           >

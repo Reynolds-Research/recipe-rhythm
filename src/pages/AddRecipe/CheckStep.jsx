@@ -70,7 +70,8 @@ export default function CheckStep({
   const tags = tagsOf(draft)
 
   return (
-    <div className="space-y-5">
+    // While it saves, nothing here can be changed.
+    <fieldset disabled={busy} className="space-y-5 min-w-0">
       {message && <p role="status" className="text-sm text-amber-800">{message}</p>}
 
       <div className="space-y-2">
@@ -127,12 +128,12 @@ export default function CheckStep({
       )}
       {error && <p role="alert" className="text-sm text-red-800">{error}</p>}
 
-      <button type="button" onClick={onSave} disabled={!draft.name.trim() || busy} className="btn-primary">
+      <button type="button" onClick={onSave} disabled={!draft.name.trim()} className="btn-primary">
         {busy ? 'Saving…' : 'Save to Cookbook'}
       </button>
       <div className="text-center">
-        <button type="button" onClick={onBack} disabled={busy} className="btn-text">Back</button>
+        <button type="button" onClick={onBack} className="btn-text">Back</button>
       </div>
-    </div>
+    </fieldset>
   )
 }
