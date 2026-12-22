@@ -75,7 +75,7 @@ Also test `loadPlannedHistory`: it filters on `household_id`, on `vault_id` not 
 - [ ] **Step 3:** Implement the three functions. In `suggestForDays`, add `history` to the rows passed as served plan items; drop any whose `vault_id|date` is already in `recentMeals` or `weekMeals`.
 - [ ] **Step 4:** Same command. Expected: PASS.
 - [ ] **Step 5: Failing Prep Table test.** With today Tue 2026-12-22 and the next week open, a recipe planned Wed 2026-12-23 is not proposed by ✨. After that meal is removed and the week reloads, it can be.
-- [ ] **Step 6:** In `usePrepTable.queryWeek(start)`, load `loadPlannedHistory(supabase, userId, { from: addDays(start, -90), before: start })`, with the same `.catch` → `[]` and `console.warn` as its neighbours. Keep it on `week.history` and pass it in **both** `suggestForDays` calls. It belongs in `queryWeek`, not `loadKitchen`: that reloads after every change (criterion 1.3), and stopping at `start` avoids counting the open week twice.
+- [ ] **Step 6:** In `usePrepTable.queryWeek(start)`, load `loadPlannedHistory(supabase, userId, { from: addDays(start, -90), before: start })`, with the same `.catch` → `[]` and `console.warn` as its neighbours. Keep it on `week.history` and pass it in **every** `suggestForDays` call (there are three). It belongs in `queryWeek`, not `loadKitchen`: that reloads after every change (criterion 1.3), and stopping at `start` avoids counting the open week twice.
 - [ ] **Step 7: Failing Cookbook test.** An unticked dinner planned 2 days ago shows "Last cooked 2 days ago"; one planned today or later shows nothing.
 - [ ] **Step 8:** In `queryRecipes`, add `loadPlannedHistory(supabase, userId, { before: formatLocalDate() })` to the `Promise.all` (non-fatal on failure) and build the map with `lastCookedMap`.
 - [ ] **Step 9:** `npx vitest run`, `npm run lint`, `npm run lint:ds`, `npm run build`. Expected: all pass.
@@ -177,7 +177,7 @@ Copy: headers "Found something good?", "What goes in it?", "Does this look right
 - Delete: `src/pages/LogMode.jsx` and its three tests; `src/__tests__/App.recentMeals.test.jsx`; `src/pages/Vault/RecipeForm.jsx` and its test; `src/components/VaultMatchSheet.jsx`; `src/lib/vaultMatch.js` and its test
 - Test: `src/__tests__/App.tabs.test.jsx`
 
-- [ ] **Step 1: Failing tests.** The app opens on the Prep Table; tabs read Prep Table, Forage, Calendar, Cookbook in that order; no "Log" button; the Cookbook's "Add a new recipe" button shows AddRecipe; `onOpenRecipe('r1')` shows the Cookbook with `r1` expanded (`sessionStorage['vault-expanded-id']`).
+- [ ] **Step 1: Failing tests.** The app opens on the Prep Table; tabs read Forage, Prep Table, Cookbook, Calendar in that order; no "Log" button; the Cookbook's "Add a new recipe" button shows AddRecipe; `onOpenRecipe('r1')` shows the Cookbook with `r1` expanded (`sessionStorage['vault-expanded-id']`).
 - [ ] **Step 2:** Implement. `Vault` gains `onAddRecipe`, and its inline form goes. `App` loses the recent-meals query. Tab icon: `CirclePlus`.
 - [ ] **Step 3:** Move any assertion in a deleted test that still applies (screenshot limits, spelling check) into Task 4's tests. Check that `rg "LogMode|RecipeForm|vaultMatch|VaultMatchSheet" src` finds nothing. The `meals` table and `vault_fuzzy_match` stay in the database.
 - [ ] **Step 4:** Update `e2e/vault.spec.js`: add a recipe from words, plan it, see it in the Cookbook. Run the Playwright suite with `--trace off`.

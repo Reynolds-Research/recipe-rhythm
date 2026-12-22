@@ -18,6 +18,8 @@ import {
   setAddOn,
   cleanAddOn,
   mealLabel,
+  loadPlannedHistory,
+  lastCookedMap,
   MEAL_COLUMNS,
 } from '../plannedMeals'
 
@@ -58,6 +60,8 @@ function makeSupabase(responses = {}) {
         eq(c, v) { call.filters.push(['eq', c, v]); return chain },
         gte(c, v) { call.filters.push(['gte', c, v]); return chain },
         lte(c, v) { call.filters.push(['lte', c, v]); return chain },
+        lt(c, v) { call.filters.push(['lt', c, v]); return chain },
+        not(c, op, v) { call.filters.push(['not', c, op, v]); return chain },
         is(c, v) { call.filters.push(['is', c, v]); return chain },
         in(c, v) { call.filters.push(['in', c, v]); return chain },
         order(c, o) { call.order.push([c, o?.ascending !== false]); return chain },
@@ -449,6 +453,55 @@ describe('loadCalendarRange', () => {
   it('a failed read is thrown (the calendar soft-fails it)', async () => {
     const sb = makeSupabase({ 'planned_meals.select': fail('offline'), 'week_confirmations.select': ok([]) })
     await expect(loadCalendarRange(sb, USER, '2026-10-01', '2026-12-31')).rejects.toMatchObject({ message: 'offline' })
+  })
+})
+
+// PRD-009 phase 1: a planned dinner in the past counts as eaten, ticked or not.
+describe('loadPlannedHistory', () => {
+  it("asks for the household's planned recipes in the window, newest first", async () => {
+    const rows = [{ vault_id: 'v1', name: 'Tacos', planned_on: '2026-12-19' }]
+    const sb = makeSupabase({ 'planned_meals.select': ok(rows) })
+    await expect(loadPlannedHistory(sb, USER, { from: '2026-09-21', before: '2026-12-20' })).resolves.toEqual(rows)
+    const [c] = sb.calls
+    expect(c.table).toBe('planned_meals')
+    // No filter on `cooked`: nobody ticks it reliably.
+    expect(c.filters).toEqual([
+      ['eq', 'household_id', HH],
+      ['not', 'vault_id', 'is', null],
+      ['lt', 'planned_on', '2026-12-20'],
+      ['gte', 'planned_on', '2026-09-21'],
+    ])
+    expect(c.order).toEqual([['planned_on', false]])
+  })
+
+  it('has no lower limit without `from`, and returns [] for no rows', async () => {
+    const sb = makeSupabase()
+    await expect(loadPlannedHistory(sb, USER, { before: '2026-12-20' })).resolves.toEqual([])
+    expect(sb.calls[0].filters.some(([op]) => op === 'gte')).toBe(false)
+  })
+
+  it('throws when the read fails', async () => {
+    const sb = makeSupabase({ 'planned_meals.select': fail('offline') })
+    await expect(loadPlannedHistory(sb, USER, { before: '2026-12-20' })).rejects.toEqual({ message: 'offline' })
+  })
+})
+
+describe('lastCookedMap', () => {
+  it('takes the later of the log and the plan, whatever the row order', () => {
+    const m = lastCookedMap(
+      [{ vault_id: 'a', eaten_on: '2026-11-02' }, { vault_id: 'c', eaten_on: '2026-12-15' }],
+      [
+        { vault_id: 'a', planned_on: '2026-12-01' },
+        { vault_id: 'a', planned_on: '2026-12-10' },
+        { vault_id: 'b', planned_on: '2026-12-01' },
+        { vault_id: 'c', planned_on: '2026-12-03' },
+      ],
+    )
+    expect(Object.fromEntries(m)).toEqual({ a: '2026-12-10', b: '2026-12-01', c: '2026-12-15' })
+  })
+
+  it('skips rows with no recipe', () => {
+    expect(lastCookedMap([{ vault_id: null, eaten_on: '2026-12-01' }], []).size).toBe(0)
   })
 })
 

@@ -43,6 +43,9 @@ No PRD phase shipped after `1e1177d`; `origin/main` has been unchanged since 202
 | PRD-006 | Structured Ingredients & Household Scaling | ✅ **All P0 shipped** (P0.1–P0.8; P0.8 = #89) | P1 nice-to-haves |
 | PRD-007 | Mid-Period Leftovers | 📝 **Authored, no phase shipped** (verify against code before planning) | Plan Phase 1 |
 | PRD-008 | Shared Household & Calendar Planning | 🚧 **Phases 1 and 2 shipped** (2 on prod 2026-11-06, #229; ticked 2026-11-07). Phase 3 (Matt's nights): 3a data on prod (#236), 3b screens merged (#237), 3c two-account Playwright handoff passing | 3c: a real week on two phones (after Matt's trip); then phase 4 (retire the old flow) |
+| PRD-009 | Forage: add recipes as you find them | 🚧 **Phase 1 built** (#259, not merged) | Phase 2: the Forage tab replaces Log |
+
+**PRD-009 Phase 1 — History comes from the plan** (PR #259): suggestions and "Last cooked" count dinners planned on past days as eaten, ticked or not, plus the old meal log. `loadPlannedHistory` and `lastCookedMap` in `src/lib/plannedMeals.js`. No migration.
 
 **PRD-008 Phase 1 — Household** (PR #208, P0.1 + P0.2 + P0.9): `households` + `household_members` (one per account), `household_id` on the 8 kitchen tables, membership security rules via the `is_household_member` SECURITY DEFINER helper, sign-up trigger, shared household (Matt + his wife), `current_leftovers` security fix, app filters scoped by household (`src/lib/household.js`). Rehearsed on preview (apply → verify → roll back → fingerprint identical → apply). Applied to prod 2026-11-01; read-only checks: 44/44 setup checks pass, both accounts see the same 34 recipes / 7 plans, an outsider sees 0 rows. Rollbacks: `rollback_20261101000002.sql` then `rollback_20261101000001.sql`.
 

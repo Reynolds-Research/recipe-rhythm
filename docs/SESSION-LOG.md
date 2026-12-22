@@ -6,6 +6,18 @@ start clean: **Done** (with PR numbers) · **Verified** (what was checked, how) 
 
 ---
 
+## 2026-12-22 — Forage: design, plan and phase 1 (PRD-009)
+
+**Done:** design and build plan for replacing Log with Forage (PRD-009); phase 1: past planned dinners count as eaten for suggestions and "Last cooked". PR #259, branch `claude/project-thread-wcgunu`. No migration.
+
+**Verified:** Vitest 1097/1097, ESLint, `lint:ds`, build. Prod, read-only: 19 of 44 recipes will show a "Last cooked" date, up from 1.
+
+**Open / owed:** Matt merges #259.
+
+**Next:** PRD-009 phase 2, the Forage tab.
+
+---
+
 ## 2026-12-05 — Who's ready (partner ready indicator, design A)
 
 **Done:** built design A (decided 2026-11-29, never started): migration `20261205000001` (`week_ready`, `week_changes`, Realtime), `src/lib/weekReady.js`, `ReadyCard.jsx`, Confirm's "Waiting on Matt" / "Confirm anyway", the change note and the after-Confirm banner wording, live reloads. PRD-008 non-goal 4 (no live sync) changed per Matt. Branch `claude/project-thread-eo3cjc`.

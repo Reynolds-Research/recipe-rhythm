@@ -91,7 +91,7 @@ Her test of Confirm the week: amounts like "1.125 lbs shrimp" weren't store unit
 
 ## 🌿 Forage: add recipes as you find them (PRD-009)
 
-_Spec: [`docs/prds/PRD-009-forage-add-recipes.md`](docs/prds/PRD-009-forage-add-recipes.md). Build plan: [`docs/prompts/prd-009-forage-build-plan.md`](docs/prompts/prd-009-forage-build-plan.md). "Forage" is a working name. No migration in either phase._
+_Spec: [`docs/prds/PRD-009-forage-add-recipes.md`](docs/prds/PRD-009-forage-add-recipes.md). Build plan: [`docs/prompts/prd-009-forage-build-plan.md`](docs/prompts/prd-009-forage-build-plan.md). No migration in either phase._
 
 - [ ] **Phase 1 · History comes from the plan** — P1. Past planned dinners count as eaten for suggestions and "Last cooked". Effort: S.
   - **Done when:** PRD-009 criteria 1.1–1.5 each have a passing test.

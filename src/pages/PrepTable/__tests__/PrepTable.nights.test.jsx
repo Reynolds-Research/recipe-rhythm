@@ -8,6 +8,7 @@ import userEvent from '@testing-library/user-event'
 vi.mock('../../../lib/plannedMeals', async (importOriginal) => ({
   keepsCookedTick: (await importOriginal()).keepsCookedTick,
   loadWeek: vi.fn(),
+  loadPlannedHistory: vi.fn(async () => []),
   loadMaybeList: vi.fn(),
   loadDidntGetTo: vi.fn(),
   saveWeekDays: vi.fn(),
