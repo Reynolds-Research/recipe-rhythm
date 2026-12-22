@@ -20,8 +20,8 @@ describe('readShared: which of Forage’s ways in fits', () => {
     expect(readShared({ ...NOTHING, text: '  ' })).toBeNull()
   })
 
-  it('pictures become image files, even when a link came along', async () => {
-    const shared = readShared({ ...NOTHING, url: 'https://a.com', images: [btoa('one'), btoa('two')] })
+  it('pictures become image files, whatever the caption says', () => {
+    const shared = readShared({ ...NOTHING, text: 'see https://a.com', images: [btoa('one'), btoa('two')] })
     expect(shared.kind).toBe('images')
     expect(shared.files.map((f) => [f.name, f.type, f.size])).toEqual([
       ['shared-1.jpg', 'image/jpeg', 3], ['shared-2.jpg', 'image/jpeg', 3],
@@ -31,6 +31,10 @@ describe('readShared: which of Forage’s ways in fits', () => {
   it('a link, on its own or inside a sentence', () => {
     expect(readShared({ ...NOTHING, url: 'https://a.com/soup?x=1' })).toEqual({ kind: 'link', url: 'https://a.com/soup?x=1' })
     expect(readShared({ ...NOTHING, text: 'Try this (https://a.com/soup).' })).toEqual({ kind: 'link', url: 'https://a.com/soup' })
+  })
+
+  it('a link beside a picture wins: the picture is usually its thumbnail', () => {
+    expect(readShared({ ...NOTHING, url: 'https://a.com', images: [btoa('thumb')] })).toEqual({ kind: 'link', url: 'https://a.com' })
   })
 
   it('plain words', () => {

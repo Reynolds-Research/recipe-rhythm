@@ -38,7 +38,7 @@ flowchart LR
 
 The Share menu entry is a separate small program. It can't talk to the website, so it leaves the item in a folder both can open, and the app collects it. It has no login and no internet use.
 
-- Up to 3 pictures, one link, or text. Pictures win over a link, and a link over text.
+- Up to 3 pictures, one link, or text. A link sent as a link wins, because a picture beside it is usually its thumbnail; then pictures; then text.
 - If she's partway through another recipe, Forage asks before replacing it.
 - iOS has no official way for a Share menu entry to open its app. The usual workaround is used; if iOS refuses, the card says to open Recipe Rhythm, and the item waits.
 - An Instagram post shares only its link, which Instagram won't let us read. Forage already says to add screenshots, and those can be shared directly.
@@ -60,7 +60,7 @@ The Share menu entry is a separate small program. It can't talk to the website, 
 - 1.3 Something shared while a recipe is unsaved asks first; "Keep this one" loses nothing.
 - 1.4 In a browser, none of this runs and nothing changes.
 - 1.5 In the app, Send to Whole Foods delivers the same list as on the web.
-- 1.6 The TestFlight workflow runs only by hand, only on `main`, with no key in the repo.
+- 1.6 The TestFlight workflow runs only by hand, only on `main`, with no key in the repo and none readable from other branches.
 - 1.7 On a real iPhone from TestFlight: sign in and stay signed in; share a Safari recipe, a screenshot and a Notes text; Send to Whole Foods fills the cart; take a photo; try the mic.
 
 **Phase 2 · Ready for friends.** External testers, so Apple reviews the first build. Not built.

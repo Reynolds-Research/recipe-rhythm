@@ -41,12 +41,16 @@ export default function App() {
   const signedInId = session?.user.id
   useEffect(() => {
     if (!signedInId) return
-    return onSharedRecipe((item) => {
+    const stop = onSharedRecipe((item) => {
       setShared(item)
       setMenuOpen(false)
       setAddOpened(true)
       setPage('add')
     })
+    return () => {
+      stop()
+      setShared(null) // signed out: the next person isn't offered it
+    }
   }, [signedInId])
 
   if (loadingSession) {

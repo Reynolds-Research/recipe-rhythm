@@ -15,7 +15,9 @@ The bundle ID can't change after step 3. To use a different one, change it first
 
 ## Once: GitHub
 
-[Settings → Secrets and variables → Actions](https://github.com/Reynolds-Research/recipe-rhythm/settings/secrets/actions):
+1. [Settings → Environments](https://github.com/Reynolds-Research/recipe-rhythm/settings/environments) → **New environment**, named exactly `testflight`.
+2. Under **Deployment branches and tags**, choose **Selected branches and tags** and add `main`. This is the lock: a changed workflow on any other branch can't read the key. Don't put these in the repository-wide secrets, which every branch can read.
+3. In that same environment, add:
 
 | Kind | Name | Value |
 |---|---|---|

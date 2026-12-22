@@ -67,6 +67,14 @@ class ShareViewController: UIViewController {
             kCGImageSourceCreateThumbnailWithTransform: true,
             kCGImageSourceThumbnailMaxPixelSize: 1600
         ]
+        // Some apps, and the screenshot preview, hand over a picture instead of a file.
+        if original == nil, provider.canLoadObject(ofClass: UIImage.self) {
+            return await withCheckedContinuation { done in
+                _ = provider.loadObject(ofClass: UIImage.self) { image, _ in
+                    done.resume(returning: (image as? UIImage)?.jpegData(compressionQuality: 0.85))
+                }
+            }
+        }
         guard let data = original,
               let source = CGImageSourceCreateWithData(data as CFData, nil),
               let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { return nil }

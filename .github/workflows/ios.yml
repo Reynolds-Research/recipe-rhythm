@@ -7,13 +7,14 @@ name: iPhone app
 #   testflight  only when started by hand from the Actions tab, on main: builds
 #               the real app and sends it to TestFlight.
 #
-# This repo is public. The three secrets and the team id live in GitHub's
-# settings, never in a file; docs/ios-testflight.md says how to add them.
+# This repo is public. The key lives in a GitHub "environment" named testflight
+# that only main can open, never in a file, so a branch with an edited copy of
+# this workflow can't read it. docs/ios-testflight.md says how to set it up.
 
 on:
   pull_request:
     branches: [main]
-    paths: ["ios/**", "capacitor.config.json", "package.json", "public/offline.html", ".github/workflows/ios.yml"]
+    paths: ["ios/**", "capacitor.config.json", "package.json", "public/offline.html", "scripts/ios-archive.sh", ".github/workflows/ios.yml"]
   workflow_dispatch:
 
 permissions:
@@ -56,6 +57,11 @@ jobs:
           sleep 25
           xcrun simctl io "$PHONE" screenshot "$RUNNER_TEMP/iphone.png"
           xcrun simctl spawn "$PHONE" launchctl list | grep dev.reciperhythm.app
+          # TEMP: small copy in the log, for a reviewer who can't download artifacts
+          sips -s format jpeg -s formatOptions 50 -Z 700 "$RUNNER_TEMP/iphone.png" --out "$RUNNER_TEMP/s.jpg" >/dev/null
+          echo "SHOT:$(base64 -i "$RUNNER_TEMP/s.jpg" | tr -d '\n')"
+      - name: Build for real iPhones, as TestFlight will
+        run: scripts/ios-archive.sh "$RUNNER_TEMP/App.xcarchive"
       - uses: actions/upload-artifact@v4
         with:
           name: iphone-screenshot
@@ -63,6 +69,7 @@ jobs:
 
   testflight:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    environment: testflight
     runs-on: macos-26
     timeout-minutes: 45
     env:
@@ -86,15 +93,12 @@ jobs:
           done
           umask 077
           printf '%s\n' "$KEY_P8" > "$RUNNER_TEMP/key.p8"
-      - name: Build and sign
-        run: |
-          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
-            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/App.xcarchive" \
-            DEVELOPMENT_TEAM="$TEAM_ID" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" \
-            -allowProvisioningUpdates -authenticationKeyPath "$RUNNER_TEMP/key.p8" \
-            -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER_ID" archive
+      - name: Build
+        run: scripts/ios-archive.sh "$RUNNER_TEMP/App.xcarchive" "$GITHUB_RUN_NUMBER"
       - name: Send to TestFlight
+        # This log is public, so names and emails from the certificate are masked.
         run: |
+          set -o pipefail
           cat > "$RUNNER_TEMP/export.plist" <<PLIST
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -109,7 +113,8 @@ jobs:
           xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/App.xcarchive" \
             -exportOptionsPlist "$RUNNER_TEMP/export.plist" -exportPath "$RUNNER_TEMP/export" \
             -allowProvisioningUpdates -authenticationKeyPath "$RUNNER_TEMP/key.p8" \
-            -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER_ID"
+            -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER_ID" 2>&1 |
+            sed -E 's/[^ "]+@[^ "]+/[email]/g; s/(Apple|iPhone) (Distribution|Development): [^"]+/\1 \2: [name]/g'
       - name: Remove the key
         if: always()
         run: rm -f "$RUNNER_TEMP/key.p8"

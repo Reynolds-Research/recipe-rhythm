@@ -8,7 +8,7 @@ start clean: **Done** (with PR numbers) · **Verified** (what was checked, how) 
 
 ## 2026-12-22 — iPhone app, phase 1 (PRD-010)
 
-**Done:** a Capacitor 8 iPhone app around the live website; Recipe Rhythm in the iPhone Share menu, landing in Forage; Send to Whole Foods works from inside the app; a GitHub Actions workflow that builds on PRs and, by hand, sends to TestFlight. Branch `claude/project-thread-2zcvsb`. No migration.
+**Done:** a Capacitor 8 iPhone app around the live website; Recipe Rhythm in the iPhone Share menu, landing in Forage; Send to Whole Foods works from inside the app; a GitHub Actions workflow that builds on PRs and, by hand, sends to TestFlight. Branch PR #265, branch `claude/project-thread-2zcvsb`. No migration.
 
 **Verified:** Vitest 1203/1203, Playwright 15/15 (one new: the Whole Foods page), ESLint, `lint:ds`, build. All tabs checked at iPhone size with the notch and home-bar gaps simulated. The simulator build runs in CI on the PR.
 

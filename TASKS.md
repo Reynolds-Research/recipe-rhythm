@@ -106,7 +106,7 @@ _Spec: [`docs/prds/PRD-009-forage-add-recipes.md`](docs/prds/PRD-009-forage-add-
 
 _Spec: [`docs/prds/PRD-010-iphone-app.md`](docs/prds/PRD-010-iphone-app.md). TestFlight steps: [`docs/ios-testflight.md`](docs/ios-testflight.md). No migration in phase 1._
 
-- [ ] **Phase 1 · On Matt's and Sara's phones** — the live website in a Capacitor frame, plus Recipe Rhythm in the iPhone Share menu. _(Built 2026-12-22, PR pending; Apple and GitHub setup and the phone check 1.7 owed.)_
+- [ ] **Phase 1 · On Matt's and Sara's phones** — the live website in a Capacitor frame, plus Recipe Rhythm in the iPhone Share menu. _(Built 2026-12-22, PR #265; Apple and GitHub setup and the phone check 1.7 owed.)_
   - **Done when:** PRD-010 criteria 1.1–1.6 are checked, and 1.7 is done on a real iPhone.
 - [ ] **Phase 2 · Ready for friends** — account deletion, AI permission, privacy policy, sign-in wording, public link. After the household AI cap. Split before starting: account deletion is its own session.
   - **Done when:** PRD-010 criteria 2.1–2.6 are met.

@@ -25,15 +25,16 @@ function toFile(base64, i) {
 
 /**
  * What she shared → one of Forage's own ways in, or null if there's nothing.
- * Pictures win over a link, and a link over text, because pictures and pages
- * carry the real recipe. Apps often share a link inside a sentence ("Look at
- * this! https://…"), so text is searched for one.
+ * A link sent as a link wins: pictures beside it are usually just its thumbnail.
+ * Then pictures, then text. Apps often share a link inside a sentence ("Look
+ * at this! https://…"), so text is searched for one.
  *
  * @returns {{ kind: 'images', files: File[] } | { kind: 'link', url: string } | { kind: 'words', text: string } | null}
  */
 export function readShared({ images = [], url = '', text = '' } = {}) {
+  if (/^https?:/i.test(url)) return { kind: 'link', url }
   if (images.length) return { kind: 'images', files: images.map(toFile) }
-  const link = [url, text].map((s) => s?.match(/https?:\/\/[^\s<>"]+/i)?.[0]).find(Boolean)
+  const link = text?.match(/https?:\/\/[^\s<>"]+/i)?.[0]
   if (link) return { kind: 'link', url: link.replace(/[.,;:!?)\]]+$/, '') }
   return text?.trim() ? { kind: 'words', text: text.trim() } : null
 }
