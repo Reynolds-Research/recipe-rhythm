@@ -57,9 +57,6 @@ jobs:
           sleep 25
           xcrun simctl io "$PHONE" screenshot "$RUNNER_TEMP/iphone.png"
           xcrun simctl spawn "$PHONE" launchctl list | grep dev.reciperhythm.app
-          # TEMP: small copy in the log, for a reviewer who can't download artifacts
-          sips -s format jpeg -s formatOptions 50 -Z 700 "$RUNNER_TEMP/iphone.png" --out "$RUNNER_TEMP/s.jpg" >/dev/null
-          echo "SHOT:$(base64 -i "$RUNNER_TEMP/s.jpg" | tr -d '\n')"
       - name: Build for real iPhones, as TestFlight will
         run: scripts/ios-archive.sh "$RUNNER_TEMP/App.xcarchive"
       - uses: actions/upload-artifact@v4
