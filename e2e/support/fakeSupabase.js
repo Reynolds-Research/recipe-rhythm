@@ -18,6 +18,12 @@
  * confirmed" trigger (a meal added, moved or removed inside a confirmed week
  * stamps that week's changed_at). Phase 3: cook_nights (whose night a date is).
  *
+ * "Who's ready": week_ready (who said "I'm done picking") works like any other
+ * table. week_changes is always empty: the real database writes those notes
+ * itself when someone who said they're done changes a meal, and this fake
+ * doesn't copy that trigger. Such a change is refused with an error in the log
+ * (see refuseChangeAfterDone) until the trigger is added here.
+ *
  * Two accounts (phase 3c): pass the first install's result as `db` and a
  * different `user` (e.g. MATT) to a second page, and both pages share one
  * database, each signed in as its own person — like two phones on one
@@ -38,7 +44,7 @@ export const HER = USER
 export const HOUSEHOLD = 'test-household'
 const KITCHEN = ['vault', 'meals', 'meal_plans', 'meal_plan_items', 'household_preferences',
   'plan_drafts', 'grocery_lists', 'vault_options', 'planned_meals', 'week_confirmations', 'week_days',
-  'cook_nights']
+  'cook_nights', 'week_ready', 'week_changes']
 
 export function ymd(date) {
   const y = date.getFullYear()
@@ -164,6 +170,8 @@ export async function installFakeSupabase(page, { now, seed = {}, db = null, use
     week_confirmations: [],
     week_days: [],
     cook_nights: [],
+    week_ready: [],
+    week_changes: [],
     ...structuredClone(seed),
     household_members: (members ?? [{ user_id: user.id }]).map((m) => ({ household_id: HOUSEHOLD, display_name: null, ...m })),
   }
@@ -207,6 +215,16 @@ async function attach(page, { tables, log, now, user }) {
   function markWeekChanged(...dates) {
     for (const w of tables.week_confirmations) {
       if (dates.some((d) => d && d >= w.starts_on && d <= w.ends_on)) w.changed_at = now().toISOString()
+    }
+  }
+
+  // The real database writes a week_changes note here (rr_week_change_before /
+  // _after). Not copied, so say so instead of letting a test see no note.
+  function refuseChangeAfterDone(...dates) {
+    for (const r of tables.week_ready) {
+      if (r.user_id === user.id && dates.some((d) => d && d >= r.starts_on && d <= addDaysYmd(r.starts_on, 6))) {
+        throw new Error('a meal changed after "I\'m done picking": week_changes notes are not supported')
+      }
     }
   }
 
@@ -323,6 +341,7 @@ async function attach(page, { tables, log, now, user }) {
             log.push({ at: ymd(now()), method, name, rejected: 'overlap', period: [row.period_start, row.period_end] })
             return overlapError(route)
           }
+          if (name === 'planned_meals') refuseChangeAfterDone(row.planned_on)
           tables[name].push(row)
           written.push(row)
           if (name === 'planned_meals') markWeekChanged(row.planned_on)
@@ -337,6 +356,9 @@ async function attach(page, { tables, log, now, user }) {
         for (const row of targets) {
           if (name === 'meal_plans' && overlapViolation({ ...row, ...patch })) return overlapError(route)
           const before = row.planned_on
+          if (name === 'planned_meals' && ['planned_on', 'name', 'add_on'].some((c) => c in patch && patch[c] !== row[c])) {
+            refuseChangeAfterDone(before, patch.planned_on)
+          }
           Object.assign(row, patch)
           if (name === 'planned_meals' && ('planned_on' in patch || 'name' in patch || 'vault_id' in patch)) {
             markWeekChanged(before, row.planned_on)
@@ -348,6 +370,7 @@ async function attach(page, { tables, log, now, user }) {
 
       if (method === 'DELETE') {
         const removed = tables[name].filter(matches)
+        if (name === 'planned_meals') refuseChangeAfterDone(...removed.map((r) => r.planned_on))
         tables[name] = tables[name].filter((r) => !matches(r))
         if (name === 'meal_plans') {
           // ON DELETE CASCADE from meal_plan_items.meal_plan_id

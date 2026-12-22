@@ -12,7 +12,9 @@ import {
  *
  *   her phone   hands Tuesday to Matt
  *   his phone   sees "Your night · Pick something", keeps the ready suggestion
- *   her phone   sees "Matt picked this", confirms the week
+ *   her phone   sees "Matt picked this", but is still "Waiting on Matt"
+ *   his phone   taps "I'm done picking"
+ *   her phone   sees "Matt is done", confirms the week
  *               → the grocery list is made from the week, his pick included
  *
  * Run it:
@@ -125,10 +127,24 @@ test.describe('Matt\'s nights — two accounts, one household', () => {
     ])
     await shot(matt, 'his-pick-saved')
 
-    // 3. Her phone: she sees his pick, then confirms the week.
+    // 3. Her phone: she sees his pick, but he hasn't said he's done yet.
     await openPrepTable(her)
     await expect(dayCard(her, TUE)).toContainText(picked)
     await expect(dayCard(her, TUE)).toContainText('Matt picked this')
+    await expect(her.getByText('Waiting on Matt')).toBeVisible()
+    await expect(her.getByRole('button', { name: 'Confirm the week' })).toHaveCount(0)
+
+    // 4. His phone: "I'm done picking" signs him off for this week.
+    await matt.getByRole('button', { name: 'I’m done picking' }).click()
+    await expect(matt.getByRole('button', { name: 'Not done yet' })).toBeVisible()
+    expect(db.tables.week_ready).toEqual([
+      expect.objectContaining({ starts_on: '2026-11-01', user_id: MATT.id }),
+    ])
+    await shot(matt, 'he-says-done')
+
+    // 5. Her phone: he's done, so she confirms the week.
+    await openPrepTable(her)
+    await expect(her.getByText('Matt is done. Confirming makes the grocery list.')).toBeVisible()
 
     let groceryRequest = null
     await her.route('**/api/grocery-list', async (route) => {
@@ -164,13 +180,16 @@ test.describe('Matt\'s nights — two accounts, one household', () => {
     const shot = shooter('2-confirm-before-he-picks')
     const { her, db, close } = await twoPhones(browser)
     await handTuesdayToMatt(her, db)
-    await her.getByRole('button', { name: 'Confirm the week' }).click()
+    // He hasn't said he's done, so her button reads "Waiting on Matt", with
+    // "Confirm anyway" one tap away (never blocked).
+    await expect(her.getByText('Waiting on Matt')).toBeVisible()
+    await her.getByRole('button', { name: 'Confirm anyway' }).click()
     const ask = her.getByRole('region', { name: 'Confirm the week' })
     await expect(ask).toContainText('Tue Nov 3 is Matt’s night. Nothing picked yet.')
     await expect(ask.getByRole('button', { name: 'Wait for Matt' })).toBeVisible()
     await shot(her, 'confirm-names-his-night')
     await ask.getByRole('button', { name: 'Wait for Matt' }).click()
-    await expect(her.getByRole('button', { name: 'Confirm the week' })).toBeVisible()
+    await expect(her.getByText('Waiting on Matt')).toBeVisible()
     expect(db.tables.week_confirmations).toHaveLength(0) // waiting confirms nothing
     expect(dbErrors(db)).toEqual([])
     await close()

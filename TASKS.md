@@ -99,7 +99,7 @@ _Spec: [`docs/prds/PRD-009-forage-add-recipes.md`](docs/prds/PRD-009-forage-add-
   - **Done when:** PRD-009 criteria 1.1–1.5 each have a passing test.
 - [ ] **Phase 2 · Forage replaces Log** — P1, after phase 1. Add a recipe from screenshots, her own words, a link or a photo; check it; plan it. The app opens on the Prep Table. Effort: L. _(Built 2026-12-22, PR #260; criterion 2.8, Sara's phone check, still owed.)_
   - **Done when:** PRD-009 criteria 2.1–2.7 each have a passing test, and Sara has done 2.8 on her phone.
-- [ ] **7 Playwright tests fail on `main`** — P2. `handoff-two-accounts.spec.js` (3) and `lockout-explorer-new.spec.js` (4): the fake database (`e2e/support/fakeSupabase.js`) doesn't know `week_ready` and `week_changes`, added with "Who's ready" (#255). CI doesn't run Playwright, so nobody saw. Effort: S.
+- [x] ~~**7 Playwright tests fail on `main`**~~ ✅ _(2026-12-22, branch `claude/project-thread-xw4kc0`: the fake database knows both tables; two handoff tests also now follow "Waiting on Matt" and "I'm done picking", which #255 added. 14/14 pass.)_ — P2. `handoff-two-accounts.spec.js` (3) and `lockout-explorer-new.spec.js` (4): the fake database (`e2e/support/fakeSupabase.js`) doesn't know `week_ready` and `week_changes`, added with "Who's ready" (#255). Playwright runs only after a merge to `main` (`e2e.yml`), not on PRs, so nobody saw. Effort: S.
   - **Done when:** the full Playwright suite passes.
 
 ## 🍝 Meal shapes (recipe + add-ons) — from her feedback, 2026-11-05
