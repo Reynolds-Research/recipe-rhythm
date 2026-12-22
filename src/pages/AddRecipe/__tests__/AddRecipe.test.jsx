@@ -327,20 +327,50 @@ describe('Check', () => {
     expect(screen.getByLabelText('Name')).toHaveValue('Skillet Gnocchi')
   })
 
-  it('…but never replaces a recipe she started since', async () => {
+  describe('…but an old reading never gets in the way of a newer recipe', () => {
+    // She picks screenshots, leaves while they're read, comes back and picks others.
     let finish
-    readIngredients.mockImplementationOnce(() => new Promise((r) => { finish = r }))
-    const first = show()
-    await shots()
-    await vi.waitFor(() => expect(finish).toBeTypeOf('function'))
-    first.unmount()
-    readIngredients.mockResolvedValue(result({ components: { name: 'Turkey Chili' } }))
-    const second = show()
-    await toCheck()
-    await act(async () => finish(result()))
-    second.unmount()
-    show()
-    expect(screen.getByLabelText('Name')).toHaveValue('Turkey Chili')
+    async function twoReadings() {
+      finish = []
+      readIngredients.mockImplementation(() => new Promise((r) => { finish.push(r) }))
+      const first = show()
+      await shots()
+      await vi.waitFor(() => expect(finish).toHaveLength(1))
+      first.unmount()
+      const second = show()
+      await shots()
+      await vi.waitFor(() => expect(finish).toHaveLength(2))
+      return second
+    }
+    const chili = () => result({ components: { name: 'Turkey Chili' } })
+
+    it('the old one finishes first', async () => {
+      await twoReadings()
+      await act(async () => finish[0](result()))
+      expect(screen.getByText('Reading…')).toBeInTheDocument()
+      await act(async () => finish[1](chili()))
+      expect(screen.getByLabelText('Name')).toHaveValue('Turkey Chili')
+    })
+
+    it('the old one finishes last', async () => {
+      const view = await twoReadings()
+      await act(async () => finish[1](chili()))
+      await act(async () => finish[0](result()))
+      view.unmount()
+      show()
+      expect(screen.getByLabelText('Name')).toHaveValue('Turkey Chili')
+    })
+
+    it('the old one finishes after the new one is saved', async () => {
+      const view = await twoReadings()
+      await act(async () => finish[1](chili()))
+      await user.click(button('Save to Cookbook'))
+      await screen.findByText('Turkey Chili is in your Cookbook')
+      await act(async () => finish[0](result()))
+      view.unmount()
+      show()
+      expect(screen.getByText('Found something good?')).toBeInTheDocument()
+    })
   })
 })
 

@@ -13,6 +13,11 @@ import WordsStep from './WordsStep'
 import CheckStep from './CheckStep'
 import SavedStep from './SavedStep'
 
+// Only the newest reading counts. This number lives outside the screen because
+// a reading carries on when she switches tabs: if she comes back and starts
+// another recipe, or taps Back, the older answer is dropped when it arrives.
+const reads = { latest: 0 }
+
 /**
  * AddRecipe: add a recipe as she finds it (PRD-009).
  *
@@ -41,7 +46,6 @@ export default function AddRecipe({ userId, onOpenRecipe }) {
   const [saved, setSaved] = useState(null)         // { id, name, existing }
   const [photo, setPhoto] = useState(null)         // { file, url }
 
-  const readSeq = useRef(0)   // Back while reading: the late answer is ignored
   const saving = useRef(false)
 
   useEffect(() => () => { if (photo) URL.revokeObjectURL(photo.url) }, [photo])
@@ -55,14 +59,11 @@ export default function AddRecipe({ userId, onOpenRecipe }) {
   }
 
   const read = async (makeDraft) => {
-    const seq = ++readSeq.current
-    const before = JSON.stringify(loadDraft(userId))
+    const mine = ++reads.latest
     setReading(true)
     setError(null)
     const result = await makeDraft()
-    if (seq !== readSeq.current) return
-    // She left while it read, and has started another recipe since: keep that one.
-    if (JSON.stringify(loadDraft(userId)) !== before) return
+    if (mine !== reads.latest) return
     setReading(false)
     if (!result.ok) {
       setError(result.message)
@@ -77,7 +78,7 @@ export default function AddRecipe({ userId, onOpenRecipe }) {
   }
 
   const cancelReading = () => {
-    readSeq.current++
+    reads.latest++
     setReading(false)
   }
 
