@@ -88,7 +88,7 @@ effort until the live schema is dumped. Confirm against
 `information_schema.columns` when updating.
 
 ### `public.meals`
-Derived from `src/pages/LogMode.jsx:30` and `src/App.jsx:30`.
+Old meal log. Nothing writes to it since the Log screen was removed (PRD-009 phase 2); its rows still count as history for suggestions and "Last cooked".
 
 | Column | Type (inferred) | Notes |
 |---|---|---|
@@ -96,7 +96,7 @@ Derived from `src/pages/LogMode.jsx:30` and `src/App.jsx:30`.
 | `user_id` | `uuid` | References `auth.users(id)`. Used as the RLS key. |
 | `name` | `text` | Meal name entered via voice/text. |
 | `vault_id` | `uuid` nullable | **Added PRD-001 Phase 1 (P0.1).** References `vault(id)` `ON DELETE SET NULL`. NULL when no match was found at log time, or when the linked vault row was later deleted. Drives frequency/recency scoring in `src/lib/recommendations.js`. Indexed via `(user_id, vault_id)` (`meals_user_vault_idx`). |
-| `notes` | `text` nullable | Free-text note attached to a meal log (e.g. "more lime next time"). Written by `src/pages/LogMode.jsx` and copied onto the vault row when the user promotes the meal via Save-to-Cookbook. Existence confirmed against `information_schema.columns` on 2026-04-25. |
+| `notes` | `text` nullable | Free-text note attached to a meal log (e.g. "more lime next time"). Was written by the Log screen (removed in PRD-009 phase 2) and copied onto the vault row when the user promotes the meal via Save-to-Cookbook. Existence confirmed against `information_schema.columns` on 2026-04-25. |
 | `eaten_on` | `date` | Written as `new Date().toISOString().split('T')[0]` — see AUDIT U8 for the timezone caveat. |
 | `created_at` | `timestamptz` | Assumed default `now()`. |
 

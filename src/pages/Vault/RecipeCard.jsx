@@ -25,7 +25,7 @@ const labelForMinutes = (minutes) => {
  *
  * `ComponentRow` and `StarRating` move into this file as private helpers
  * since they're only used here. `FieldSection` is a small private helper
- * (duplicated in RecipeForm — both are 6 lines, splitting them across
+ * (duplicated in RecipeDetailsFields — both are 6 lines, splitting them across
  * components keeps each file independently readable).
  *
  * Extracted from Vault.jsx in PRD-001 P0.9 (Phase 3 Step 2). Behavior is

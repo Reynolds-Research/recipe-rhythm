@@ -55,6 +55,20 @@ const PENNE = {
 }
 
 describe('readIngredients', () => {
+  it('says what reading the link did, even when no list came back (PRD-009)', async () => {
+    const page = { read: false, reason: 'blocked' }
+    const onPage = vi.fn()
+    expect(await readIngredients({ url: 'https://a.com', readPage: true, onPage, analyze: async () => ({ page }) })).toBeNull()
+    expect(onPage).toHaveBeenCalledWith(page)
+  })
+
+  it('passes her description on (PRD-009)', async () => {
+    const analyze = vi.fn(async () => components())
+    const r = await readIngredients({ description: 'pasta and shrimp', analyze })
+    expect(analyze).toHaveBeenCalledWith({ name: '', url: '', description: 'pasta and shrimp' })
+    expect(r.source).toBe('estimated')
+  })
+
   it('with screenshots: sends them, and the list is marked "screenshot"', async () => {
     const analyze = vi.fn(async () => components())
     const r = await readIngredients({ name: 'Penne', images: [SHOT, SHOT], analyze })

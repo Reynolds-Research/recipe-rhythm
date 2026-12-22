@@ -8,7 +8,7 @@
 
 **Live demo:** [recipe-rhythm.vercel.app](https://recipe-rhythm.vercel.app)
 
-Recipe Rhythm is a mobile-first, single-user meal-tracking and weekly meal-planning web application. Built to function as a personal digital cookbook and meal log, it leverages AI to easily categorize your meals and suggest future plans based on your eating habits.
+Recipe Rhythm is a mobile-first, single-household recipe-collecting and weekly meal-planning web application. Built to function as a personal digital cookbook and planner, it leverages AI to easily categorize your meals and suggest future plans based on your eating habits.
 
 ## About this project
 
@@ -16,12 +16,12 @@ Recipe Rhythm is an AI-assisted codebase, and I want to be upfront about what th
 
 If you're reviewing this with a hire in mind, read a PRD or ADR alongside the code it produced. That's where my judgment lives.
 
-| Log | Prep Table | Cookbook: tags | Cookbook: ingredients |
+| Forage | Prep Table | Cookbook: tags | Cookbook: ingredients |
 | :---: | :---: | :---: | :---: |
-| <img src="docs/screenshots/log.png" alt="Log screen" width="200"> | <img src="docs/screenshots/prep-table.png" alt="Prep Table screen" width="200"> | <img src="docs/screenshots/cookbook-tags.png" alt="Cookbook tags view" width="200"> | <img src="docs/screenshots/cookbook-ingredients.png" alt="Cookbook ingredients view" width="200"> |
+| <img src="docs/screenshots/forage.png" alt="Forage screen" width="200"> | <img src="docs/screenshots/prep-table.png" alt="Prep Table screen" width="200"> | <img src="docs/screenshots/cookbook-tags.png" alt="Cookbook tags view" width="200"> | <img src="docs/screenshots/cookbook-ingredients.png" alt="Cookbook ingredients view" width="200"> |
 
 ## Core Features
-1. **Log**: Low-friction "what did you eat tonight?" capture. Saves to a local meal history table, and an optional "Save to Cookbook" prompt uses AI to classify and store the meal with rich details.
+1. **Forage**: Add a recipe as you find it: from screenshots, your own words (typed or spoken), a link, or a photo of a page. AI fills in the name, ingredients and tags; you check it, save it, and pick a night.
 2. **Prep Table (Brainstorm)**: The planning surface. Select your days, automatically generate suggestions based on your Vault history and recommendations engine, and finalize your meal plan. Share via native share sheet or export a categorized grocery list.
 3. **Cookbook (Vault)**: Your personal recipe library. Each recipe has component metadata (cuisine, flavor, proteins, cooking method, etc.) auto-filled using the Anthropic API.
 

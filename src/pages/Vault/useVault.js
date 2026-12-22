@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useCallback, useState, useEffect } from 'react'
 import { supabase } from '../../lib/supabase'
 import { getHouseholdId } from '../../lib/household'
 import { analyzeRecipe } from '../../lib/analyzeRecipe'
@@ -107,6 +107,12 @@ export function useVault(userId) {
     applyRecipes(await queryRecipes(userId))
   }
 
+  // Quietly fetch again, e.g. when she comes back to a screen that stayed open.
+  const refresh = useCallback(
+    () => queryRecipes(userId).then((merged) => { if (merged) setRecipes(merged) }),
+    [userId],
+  )
+
   // First load. `loading` starts true, so nothing is set before the query;
   // the result is applied in the callback, and dropped if the hook unmounts
   // or the user changes first.
@@ -150,8 +156,9 @@ export function useVault(userId) {
   }
 
   /**
-   * Adds a new recipe. Returns `{ ok: true }` on success or
-   * `{ ok: false, reason }` on duplicate / insert failure. The caller owns
+   * Adds a new recipe. Returns `{ ok: true, id, name }` on success or
+   * `{ ok: false, reason }` on duplicate (with the existing recipe's `id`) /
+   * insert failure. The caller owns
    * UI state (saving flag, form reset, hide-form).
    */
   const addRecipe = async ({
@@ -191,7 +198,7 @@ export function useVault(userId) {
 
     if (existing && existing.length > 0) {
       setVaultError(`"${finalName}" is already in your vault!`)
-      return { ok: false, reason: 'duplicate' }
+      return { ok: false, reason: 'duplicate', id: existing[0].id, name: finalName }
     }
 
     let publicUrl = null
@@ -283,20 +290,21 @@ export function useVault(userId) {
     if (noList || guessWithLink) {
       // Saved instantly; the ingredient list is filled in the background
       // (decided 2026-11-05: logging stays fast) — from the recipe page when
-      // it has a link (2026-11-06), else estimated. A guess from the form is
-      // only replaced by the page, never by another guess. If it fails, the
-      // recipe just shows what it has and the grocery list names it.
+      // it has a link (2026-11-06), else estimated. With a link, only the page
+      // counts: a site that refused never gets an invented list (PRD-009), and
+      // a guess isn't swapped for another guess. If it fails, the recipe just
+      // shows what it has and the grocery list names it.
       fillRecipeIngredients(supabase, userId, {
         id, name: finalName, recipe_url: recipeUrl?.trim() || '',
         proteins, cooking_method: cookingMethod, main_carb: mainCarb, dietary_tags: dietaryTags,
         dairy_components: dairyComponents, vegetables, fruits, prep_time_minutes: prepTimeMinutes,
         ingredients_classified: ingredientsClassified ?? null,
         ingredients_source: ingredients?.ingredients_source ?? null,
-      }, { pageOnly: !noList })
+      }, { pageOnly: Boolean(recipeUrl?.trim()) })
         .then((fields) => (fields ? fetchRecipes() : null))
         .catch((err) => console.warn('[Vault] background ingredient fill failed:', err?.message || err))
     }
-    return { ok: true }
+    return { ok: true, id, name: finalName }
   }
 
   const addSuggestion = async (suggestionName) => {
@@ -610,6 +618,7 @@ export function useVault(userId) {
     extrasByCategory,
     addExtra,
     addRecipe,
+    refresh,
     addSuggestion,
     deleteRecipe,
     restoreRecipe,

@@ -4,7 +4,7 @@
 >
 > Planning happens in Claude Cowork (Claude Desktop). Execution happens in Claude Code. This file is the bridge between the two surfaces.
 
-**Last verified:** 2026-12-22 against `main` (`b78676b`) for PRD-009 only: phase 1 built in #259 (`e438875`), not merged. Previous: 2026-11-07 against `main` (`c3e0374`) + prod (read-only) — PRD-008 phase 2 complete (ticked); phase 3 (Matt's nights) data on prod and screens merged; recipes read from their links. Previous: 2026-11-06.
+**Last verified:** 2026-12-22 against `main` (`52b2a35`) for PRD-009 only: phase 1 merged (#259, `52b2a35`); phase 2 built in #260, not merged. Previous: 2026-11-07 against `main` (`c3e0374`) + prod (read-only) — PRD-008 phase 2 complete (ticked); phase 3 (Matt's nights) data on prod and screens merged; recipes read from their links. Previous: 2026-11-06.
 **Maintained by:** whoever ships a PRD phase (Claude Code) — see "How this file is maintained" at the bottom.
 
 > **📍 Roadmap:** Near-term sequencing of what to do *next* lives in [`docs/ROADMAP.md`](./ROADMAP.md) (created 2026-06-16, stability-first, ~3 sprints). This file (STATUS.md) remains the source of truth for what has *shipped*.
@@ -43,9 +43,11 @@ No PRD phase shipped after `1e1177d`; `origin/main` has been unchanged since 202
 | PRD-006 | Structured Ingredients & Household Scaling | ✅ **All P0 shipped** (P0.1–P0.8; P0.8 = #89) | P1 nice-to-haves |
 | PRD-007 | Mid-Period Leftovers | 📝 **Authored, no phase shipped** (verify against code before planning) | Plan Phase 1 |
 | PRD-008 | Shared Household & Calendar Planning | 🚧 **Phases 1 and 2 shipped** (2 on prod 2026-11-06, #229; ticked 2026-11-07). Phase 3 (Matt's nights): 3a data on prod (#236), 3b screens merged (#237), 3c two-account Playwright handoff passing | 3c: a real week on two phones (after Matt's trip); then phase 4 (retire the old flow) |
-| PRD-009 | Forage: add recipes as you find them | 🚧 **Phase 1 built** (#259, not merged) | Phase 2: the Forage tab replaces Log |
+| PRD-009 | Forage: add recipes as you find them | 🚧 **Phase 1 shipped** (#259). **Phase 2 built** (#260, not merged) | Sara's phone check (2.8) |
 
-**PRD-009 Phase 1 — History comes from the plan** (PR #259): suggestions and "Last cooked" count dinners planned on past days as eaten, ticked or not, plus the old meal log. `loadPlannedHistory` and `lastCookedMap` in `src/lib/plannedMeals.js`. No migration.
+**PRD-009 Phase 2 — The Forage tab** (PR #260): `src/pages/AddRecipe/` (Find → Check → Saved) adds a recipe from screenshots, her own words, a link or a photo, then plans it. `/api/analyze-recipe` returns a name and reads a description; `src/lib/recipeDraft.js` turns any source into one draft, kept on the phone until saved. `App.jsx` keeps the screen running, hidden, on other tabs, so a reading or save carries on. Tabs: Forage, Cookbook, Prep Table, Calendar; the app opens on the Prep Table; the Cookbook's + opens Forage. The Log screen and the old long form are gone; the `meals` table stays. No migration. Owed: 2.8, Sara's phone check.
+
+**PRD-009 Phase 1 — History comes from the plan** (PR #259, merged `52b2a35`): suggestions and "Last cooked" count dinners planned on past days as eaten, ticked or not, plus the old meal log. `loadPlannedHistory` and `lastCookedMap` in `src/lib/plannedMeals.js`. No migration.
 
 **PRD-008 Phase 1 — Household** (PR #208, P0.1 + P0.2 + P0.9): `households` + `household_members` (one per account), `household_id` on the 8 kitchen tables, membership security rules via the `is_household_member` SECURITY DEFINER helper, sign-up trigger, shared household (Matt + his wife), `current_leftovers` security fix, app filters scoped by household (`src/lib/household.js`). Rehearsed on preview (apply → verify → roll back → fingerprint identical → apply). Applied to prod 2026-11-01; read-only checks: 44/44 setup checks pass, both accounts see the same 34 recipes / 7 plans, an outsider sees 0 rows. Rollbacks: `rollback_20261101000002.sql` then `rollback_20261101000001.sql`.
 

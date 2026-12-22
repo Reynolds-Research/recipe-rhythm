@@ -40,7 +40,6 @@ vi.mock('../../../lib/supabase', () => {
 
 import * as ri from '../../../lib/recipeIngredients'
 import { analyzeRecipe } from '../../../lib/analyzeRecipe'
-import RecipeForm from '../RecipeForm'
 import RecipeSource from '../RecipeSource'
 import { screenshotMessage, cleanLink, linkMessage, saveLinkThenRead } from '../recipeSourceHelpers'
 import { useVault } from '../useVault'
@@ -58,83 +57,6 @@ beforeEach(() => {
   rows.vault = []
   ri.readIngredients.mockResolvedValue(READ)
   ri.fillRecipeIngredients.mockResolvedValue(null)
-})
-
-function renderForm(onSubmit = vi.fn().mockResolvedValue({ ok: true })) {
-  render(<RecipeForm saving={false} extrasByCategory={{}} onAddExtra={vi.fn()} onSubmit={onSubmit} />)
-  return onSubmit
-}
-
-describe('Add a recipe: read ingredients from screenshots', () => {
-  it('reads up to 3 screenshots and saves the real list with the recipe', async () => {
-    const user = userEvent.setup()
-    const onSubmit = renderForm()
-    await user.type(screen.getByPlaceholderText(/recipe name/i), 'Penne alla Vodka')
-    await user.upload(screen.getByLabelText(/Screenshots of the .*ingredients/), [file('a.png'), file('b.png')])
-
-    expect(await screen.findByText('✓ 2 ingredients read from 2 screenshots · Serves 4')).toBeInTheDocument()
-    expect(ri.readIngredients).toHaveBeenCalledWith({
-      name: 'Penne alla Vodka', url: '',
-      images: [{ data: 'b64-a.png', mediaType: 'image/jpeg' }, { data: 'b64-b.png', mediaType: 'image/jpeg' }],
-    })
-
-    await user.click(screen.getByRole('button', { name: /Save to vault/i }))
-    expect(onSubmit.mock.calls[0][0].ingredients).toEqual({
-      ingredients_structured: LIST, ingredients_classified: null, servings: 4, ingredients_source: 'screenshot',
-    })
-  })
-
-  it('Save waits while screenshots are being read (so their list is never lost)', async () => {
-    let finish
-    ri.readIngredients.mockImplementation(() => new Promise((r) => { finish = r }))
-    const user = userEvent.setup()
-    renderForm()
-    await user.type(screen.getByPlaceholderText(/recipe name/i), 'Penne')
-    await user.upload(screen.getByLabelText(/Screenshots of the .*ingredients/), [file('a.png')])
-    expect(await screen.findByText('Reading screenshots…')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Save to vault/i })).toBeDisabled()
-    await act(async () => finish(READ))
-    expect(screen.getByRole('button', { name: /Save to vault/i })).toBeEnabled()
-  })
-
-  it('more than 3 screenshots: says so and reads nothing', async () => {
-    const user = userEvent.setup()
-    renderForm()
-    await user.upload(screen.getByLabelText(/Screenshots of the .*ingredients/),
-      [file('1.png'), file('2.png'), file('3.png'), file('4.png')])
-    expect(await screen.findByRole('alert')).toHaveTextContent('Pick up to 3 screenshots.')
-    expect(ri.readIngredients).not.toHaveBeenCalled()
-  })
-
-  it('no list found: says so; the recipe saves with no ingredients (filled in later)', async () => {
-    ri.readIngredients.mockResolvedValue(null)
-    const user = userEvent.setup()
-    const onSubmit = renderForm()
-    await user.type(screen.getByPlaceholderText(/recipe name/i), 'Penne')
-    await user.upload(screen.getByLabelText(/Screenshots of the .*ingredients/), [file('a.png')])
-    expect(await screen.findByRole('alert')).toHaveTextContent('Couldn’t find an ingredient list in those screenshots')
-    await user.click(screen.getByRole('button', { name: /Save to vault/i }))
-    expect(onSubmit.mock.calls[0][0].ingredients).toBeNull()
-  })
-
-  it('"Auto-fill" keeps its ingredient list as an estimate, but never over a screenshot list', async () => {
-    analyzeRecipe.mockResolvedValue({
-      ingredients_structured: [{ name: 'guess' }], servings: 4, servings_inferred: false, ingredients_classified: null,
-    })
-    const user = userEvent.setup()
-    const onSubmit = renderForm()
-    await user.type(screen.getByPlaceholderText(/recipe name/i), 'Penne')
-    await user.click(screen.getByRole('button', { name: /Auto-fill/ }))
-    await user.click(screen.getByRole('button', { name: /Save to vault/i }))
-    expect(onSubmit.mock.calls[0][0].ingredients).toMatchObject({ ingredients_source: 'estimated', servings: null })
-
-    await user.type(screen.getByPlaceholderText(/recipe name/i), 'Tacos')
-    await user.upload(screen.getByLabelText(/Screenshots of the .*ingredients/), [file('a.png')])
-    await screen.findByText(/ingredients read from your screenshot/)
-    await user.click(screen.getByRole('button', { name: /Auto-fill/ }))
-    await user.click(screen.getByRole('button', { name: /Save to vault/i }))
-    expect(onSubmit.mock.calls[1][0].ingredients.ingredients_source).toBe('screenshot')
-  })
 })
 
 describe("Recipe source (card and Add a recipe): link and screenshots side by side", () => {

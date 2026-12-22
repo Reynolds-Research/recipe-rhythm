@@ -117,7 +117,7 @@ Also test `loadPlannedHistory`: it filters on `household_id`, on `vault_id` not 
 **Interfaces — produces:**
 - `EMPTY_DRAFT`: every field `addRecipe` takes: `name, cuisineType, flavorProfile, notes, recipeUrl, proteins, cookingMethod, mainCarb, dietaryTags, dairyComponents, vegetables, fruits, prepTimeMinutes, ingredientsClassified, ingredients`. Strings `''`, lists `[]`, the rest `null`.
 - `draftFromScreenshots(files, { base = EMPTY_DRAFT, read, prepare })`, `draftFromLink(url, { read })`, `draftFromWords(text, { read })`. Each resolves to `{ ok: true, draft, message: string | null }` or `{ ok: false, message }`. `read` defaults to `readIngredients`, `prepare` to `prepareScreenshot`.
-- `saveDraft(draft)`, `loadDraft(): draft | null`, `clearDraft()`: sessionStorage key `rr-recipe-draft`; bad JSON or blocked storage gives `null`, never throws.
+- `saveDraft(userId, draft)`, `loadDraft(userId): draft | null`, `clearDraft(userId)`: localStorage key `rr-recipe-draft:<userId>`, dropped after a day (changed while building: iOS empties sessionStorage when it closes the app); bad JSON or blocked storage gives `null`, never throws.
 - `addRecipe` resolves to `{ ok: true, id, name }`; for a duplicate, `{ ok: false, reason: 'duplicate', id, name }` with the existing recipe's id.
 
 - [ ] **Step 1: Failing tests**

@@ -6,13 +6,25 @@ start clean: **Done** (with PR numbers) · **Verified** (what was checked, how) 
 
 ---
 
+## 2026-12-22 — Forage: the tab itself (PRD-009 phase 2)
+
+**Done:** Forage replaces Log: add a recipe from screenshots, her own words, a link or a photo of a page, check it, save it, pick a night. The app opens on the Prep Table. PR #260, branch `claude/project-thread-wcgunu`. No migration. Also closes R1.3, P1-1 and P1-3 in TASKS.
+
+**Verified:** Vitest 1136/1136, ESLint, `lint:ds`, build, Playwright: the new add-a-recipe flow passes at phone size (AI answers faked). 7 other Playwright tests fail, the same 7 as on `main` (task added). Not yet tried with the real AI.
+
+**Open / owed:** Matt merges #260; real inputs (an NYT screenshot, an Instagram screenshot and link, a spoken recipe) and the mic from the home-screen app; Sara adds two recipes on her phone (criterion 2.8).
+
+**Next:** Sara's phone check, then PRD-008 4b.
+
+---
+
 ## 2026-12-22 — Forage: design, plan and phase 1 (PRD-009)
 
 **Done:** design and build plan for replacing Log with Forage (PRD-009); phase 1: past planned dinners count as eaten for suggestions and "Last cooked". PR #259, branch `claude/project-thread-wcgunu`. No migration.
 
 **Verified:** Vitest 1102/1102, ESLint, `lint:ds`, build. Prod, read-only: 19 of 44 recipes will show a "Last cooked" date, up from 1.
 
-**Open / owed:** Matt merges #259.
+**Open / owed:** nothing; #259 merged 2026-12-22.
 
 **Next:** PRD-009 phase 2, the Forage tab.
 

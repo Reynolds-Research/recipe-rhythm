@@ -58,16 +58,19 @@ export function hasIngredientList(recipe) {
  *
  * `servings` is kept only when the AI actually found it (servings_inferred);
  * the API's fallback of 4 is not a fact about the recipe, so it isn't saved.
+ * `onPage(page)` hears what reading the link did, even when no list came back.
  */
 export async function readIngredients({
-  name = '', url = '', images = [], chips, analyze = analyzeRecipe, readPage = false,
+  name = '', url = '', images = [], chips, analyze = analyzeRecipe, readPage = false, description = '', onPage,
 } = {}) {
   if (images.length > MAX_SCREENSHOTS) throw new Error(`At most ${MAX_SCREENSHOTS} screenshots`)
   const arg = { name, url }
   if (images.length) arg.images = images
   if (chips) arg.userChips = chips
   if (readPage && url && !images.length) arg.readPage = true
+  if (description) arg.description = description
   const components = await analyze(arg)
+  if (components?.page) onPage?.(components.page)
   if (!components || !hasIngredientList(components)) return null
   return {
     page: components.page ?? null,
@@ -104,9 +107,8 @@ export function ingredientFields(result, existingClassified = null) {
 
 /**
  * The columns to save from an analyze-recipe response that wasn't given
- * screenshots (an estimate), or {} when it has no ingredient list. For the
- * places that already call analyze-recipe by name (Cookbook suggestions,
- * saving a logged meal to the Cookbook).
+ * screenshots (an estimate), or {} when it has no ingredient list. For
+ * Cookbook suggestions, which already call analyze-recipe by name.
  */
 export function estimateFields(components) {
   if (!components || !hasIngredientList(components)) return {}
@@ -146,8 +148,8 @@ export async function fillRecipeIngredients(supabase, userId, recipe, {
     chips: chipsOf(recipe),
     analyze,
     readPage: !images.length && Boolean(url),
+    onPage,
   })
-  if (result?.page) onPage?.(result.page)
   if (!result) return null
   if (pageOnly && result.source !== 'page') return null
   const fields = ingredientFields(result, recipe.ingredients_classified)

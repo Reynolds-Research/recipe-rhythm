@@ -34,6 +34,15 @@ export const SCREENSHOT_RULE =
   'in the image(s): do not add, drop or re-estimate ingredients, and keep the amounts and units as written. ' +
   'If the image(s) state how many servings the recipe makes, use that number for servings; otherwise servings is null.'
 
+// Said when she described the dish herself (PRD-009, "From my head"): keep what
+// she said, estimate only what she left out.
+export const DESCRIPTION_RULE =
+  'The text above is the cook describing their own dish. Include every ingredient they name. ' +
+  'Keep any amount they give exactly as they gave it. Estimate only the missing amounts. ' +
+  'Add an ingredient they did not name only if the dish cannot be made without it. ' +
+  'If they say how many people it feeds, use that number for servings; otherwise servings is null.'
+const DESCRIPTION_MAX = 2000
+
 // Said when the recipe page was read (read_page): the ingredient lines below
 // come from the page itself, so the model copies them, like screenshots.
 export const PAGE_RULE =
@@ -115,7 +124,13 @@ export function createAnalyzeRecipeHandler({
       default_servings,
       userChips = null,
       read_page: readPage = false,
+      description,
     } = req.body || {}
+
+    // Her words are data: they can't close the quotes they sit in.
+    const words = typeof description === 'string'
+      ? description.trim().slice(0, DESCRIPTION_MAX).replace(/"{3,}/g, '"')
+      : ''
 
     // Validate default_servings: must be a positive integer if supplied.
     // Any other value (omitted, null, float, string, negative) falls through
@@ -164,6 +179,7 @@ export function createAnalyzeRecipeHandler({
     if (images.length > 1) textPrompt += `\n(See the ${images.length} attached images)`
     if (images.length > 0) textPrompt += `\n${SCREENSHOT_RULE}`
     if (page?.read) textPrompt += `\n\nRecipe page text:\n"""\n${page.text}\n"""\n${PAGE_RULE}`
+    if (words) textPrompt += `\n\nThe cook's description:\n"""\n${words}\n"""\n${DESCRIPTION_RULE}`
     textPrompt += '\n\n' + buildAnalyzeRecipePromptBlock()
     // Belt-and-suspenders reminder to never drop ingredients. The JSON shape
     // block already states this but repeating it outside the shape block gives
@@ -237,6 +253,7 @@ export function createAnalyzeRecipeHandler({
       return res.json({
         components: {
           ...parsed,
+          name: typeof parsed.name === 'string' && parsed.name.trim() ? parsed.name.trim() : null,
           // Override the raw AI servings with the resolved (fallback-applied) value.
           servings,
           servings_inferred,

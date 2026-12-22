@@ -4,11 +4,11 @@
 
 ## What this app is
 
-Recipe-Rhythm is a mobile-first meal-planning, grocery-tracking, and recipe-storage app for a single household. Since PRD-008 phase 1, **the household owns the kitchen data**: every kitchen table has `household_id` (security rules check membership via `public.is_household_member`), and `user_id` means "who added it". App queries scope by household through `getHouseholdId()` in `src/lib/household.js`. Deliberate per-person exceptions: `plan_drafts` (until PRD-008 phase 4) and LogMode's back-link of the meal just logged.
+Recipe-Rhythm is a mobile-first meal-planning, grocery-tracking, and recipe-storage app for a single household. Since PRD-008 phase 1, **the household owns the kitchen data**: every kitchen table has `household_id` (security rules check membership via `public.is_household_member`), and `user_id` means "who added it". App queries scope by household through `getHouseholdId()` in `src/lib/household.js`. Deliberate per-person exception: `plan_drafts` (until PRD-008 phase 4).
 
 The app has three primary user-facing surfaces:
-- **Vault** (`src/pages/Vault/`) — the recipe library; chip-picker categorical tagging, AI-suggest, image upload. Decomposed in PRD-001 P0.9 into `index.jsx` (page shell), `RecipeForm.jsx` (add/edit form), `RecipeCard.jsx` (list row), `ChipPicker.jsx` (the picker), `useVault.js` (data hook + Supabase calls). `App.jsx` imports the default export from `./pages/Vault` — Vite resolves to `Vault/index.jsx`.
-- **LogMode** (`src/pages/LogMode.jsx`) — the daily voice-first "what did you eat" journal
+- **Vault** (`src/pages/Vault/`) — the recipe library; chip-picker categorical tagging, search, ratings. Decomposed in PRD-001 P0.9 into `index.jsx` (page shell), `RecipeCard.jsx` (list row and editor), `RecipeDetailsFields.jsx` (a new recipe's tags, used by Forage), `ChipPicker.jsx` (the picker), `useVault.js` (data hook + Supabase calls). `App.jsx` imports the default export from `./pages/Vault` — Vite resolves to `Vault/index.jsx`.
+- **Forage** (`src/pages/AddRecipe/`) — add a recipe as she finds it (PRD-009): Find → Check → Saved, from screenshots, her own words, a link or a photo. Named `AddRecipe` in code; "Forage" is only the tab's label. It replaced the Log screen (LogMode) in PRD-009 phase 2; the `meals` table keeps the old entries. The app opens on the Prep Table.
 - **Prep Table** (`src/pages/PrepTable/`) — the meal-planning surface (PRD-008): a Sun–Sat week of dated meals (`planned_meals`), ✨ suggest, drag between days, Maybe list, "Didn't get to these", Matt's nights (`cook_nights`), Confirm the week + grocery sheet. The old period-based BrainstormMode was retired in PRD-008 phase 4.
 
 ## Tech stack (verified against `package.json`)
@@ -22,9 +22,9 @@ The app has three primary user-facing surfaces:
 
 ## Repo layout
 
-- `src/pages/` — top-level surfaces: Vault, LogMode, PrepTable
-- `src/components/` — shared UI: CalendarView, Preferences, VaultMatchSheet, MealNameConfirmSheet, Auth, Logo, ChefKnife
-- `src/lib/` — non-UI utilities: `supabase.js` (client), `household.js`, `plannedMeals.js`, `weekRange.js`, `weekSuggest.js`, `weekGroceries.js`, `cookNights.js`, `recommendations.js`, `analyzeRecipe.js`, `vaultMatch.js`
+- `src/pages/` — top-level surfaces: AddRecipe (Forage), Vault, PrepTable
+- `src/components/` — shared UI: CalendarView, Preferences, MealNameConfirmSheet, Auth, Logo, ChefKnife
+- `src/lib/` — non-UI utilities: `supabase.js` (client), `household.js`, `plannedMeals.js`, `weekRange.js`, `weekSuggest.js`, `weekGroceries.js`, `cookNights.js`, `recommendations.js`, `analyzeRecipe.js`, `recipeDraft.js`
 - `src/hooks/` — custom hooks: `useSpeech.js`, `useHaptics.js`
 - `src/lib/__tests__/` and `src/pages/__tests__/` and `src/components/__tests__/` — Vitest tests, colocated next to what they test
 - `e2e/` — Playwright end-to-end tests
@@ -185,7 +185,7 @@ If either MCP errors or appears unreachable, **ask the user** — don't silently
 
 Lean on visuals to keep ideas legible — this project is built by a user researcher learning to build with GenAI, so a well-placed picture often beats a paragraph. **Trigger at key moments, not every step:** default to a visual at decision points (show competing approaches side by side rather than describing them in prose), at milestones (when a screen, feature, or analysis reaches a reviewable state), and when explaining something structural or an unfamiliar technical concept. Skip visuals for routine small steps — a one-line fix, a lookup, a yes/no answer; when unsure whether a moment qualifies, offer one in a sentence rather than forcing it.
 
-**Three default methods:** (1) **UI mockups & wireframes** — before building a screen or component (Vault, LogMode, Prep Table surfaces), render an HTML mockup to eyeball and react to, rather than describing the layout; (2) **data & results charts** — turn metrics, research data, and test results into charts rendered inline for review, rather than tables of numbers; (3) **concept sketches & analogies** — for unfamiliar mechanics, a simple diagram or visual analogy, since the developer is actively learning the technical side. Flow/architecture diagrams (Mermaid) are welcome when a flow is genuinely complex, but they are optional, not a default. **Always pair a visual with a one-line plain-language explanation** of what it shows and why.
+**Three default methods:** (1) **UI mockups & wireframes** — before building a screen or component (Vault, Forage, Prep Table surfaces), render an HTML mockup to eyeball and react to, rather than describing the layout; (2) **data & results charts** — turn metrics, research data, and test results into charts rendered inline for review, rather than tables of numbers; (3) **concept sketches & analogies** — for unfamiliar mechanics, a simple diagram or visual analogy, since the developer is actively learning the technical side. Flow/architecture diagrams (Mermaid) are welcome when a flow is genuinely complex, but they are optional, not a default. **Always pair a visual with a one-line plain-language explanation** of what it shows and why.
 
 ## When in doubt
 

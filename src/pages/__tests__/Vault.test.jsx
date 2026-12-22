@@ -327,42 +327,6 @@ describe('Vault — PRD-001 P0.5 soft-delete', () => {
     // The deleted_at value should parse as a real Date.
     expect(Number.isFinite(new Date(capturedPayload.deleted_at).getTime())).toBe(true)
   })
-
-  it('handleAdd duplicate-check filters .is(deleted_at, null) so a soft-deleted name is re-addable', async () => {
-    // We simulate the duplicate-check returning EMPTY (because the only
-    // existing "Tacos" is soft-deleted and the .is filter excludes it).
-    // Verifying that the chain went through .is('deleted_at', null) is
-    // enough — the rest of the add path is covered by other tests.
-    const { fromImpl, isSpy } = buildVaultFromMock({
-      recipes: [],
-      duplicateRows: [],   // duplicate-check returns no active matches
-    })
-    supabase.from.mockImplementation(fromImpl)
-
-    const user = userEvent.setup()
-    render(<Vault userId="test-user" />)
-
-    // Wait for the initial fetchRecipes call to resolve so we can isolate
-    // any subsequent .is() calls to the handleAdd duplicate-check path.
-    await waitFor(() => expect(isSpy).toHaveBeenCalledWith('deleted_at', null))
-    isSpy.mockClear()
-
-    // Open the add form and submit a name. The handler runs the duplicate
-    // check via .from('vault').select('id').eq().is().ilike().limit().
-    const openAddBtn = screen.getByRole('button', { name: /Add a new recipe/i })
-    await user.click(openAddBtn)
-
-    const nameInput = screen.getByPlaceholderText(/recipe name/i)
-    await user.type(nameInput, 'Tacos')
-
-    const saveButton = screen.getByRole('button', { name: /Save to vault/i })
-    await user.click(saveButton)
-
-    // The duplicate-check chain went through .is('deleted_at', null).
-    await waitFor(() => {
-      expect(isSpy).toHaveBeenCalledWith('deleted_at', null)
-    })
-  })
 })
 
 // ---------------------------------------------------------------------------
@@ -440,8 +404,9 @@ describe('Vault — PRD-001 P0.7 vault_options', () => {
     render(<Vault userId="test-user" />)
     await waitFor(() => expect(screen.getByText('Carbonara')).toBeInTheDocument())
 
-    // Open the add form (top-of-page CTA) — has 7 ChipPickers including dairy.
-    await user.click(screen.getByRole('button', { name: /Add a new recipe/i }))
+    // Open the card's editor — has 7 ChipPickers including dairy.
+    await user.click(screen.getByText('Carbonara'))
+    await user.click(await screen.findByRole('button', { name: /Edit/i }))
 
     // Find every "+ custom" button (one per ChipPicker). The dairy picker
     // is the 5th in source order: proteins, cooking_method, main_carb,
@@ -477,7 +442,8 @@ describe('Vault — PRD-001 P0.7 vault_options', () => {
     render(<Vault userId="test-user" />)
     await waitFor(() => expect(screen.getByText('Risotto')).toBeInTheDocument())
 
-    await user.click(screen.getByRole('button', { name: /Add a new recipe/i }))
+    await user.click(screen.getByText('Risotto'))
+    await user.click(await screen.findByRole('button', { name: /Edit/i }))
 
     const customButtons = screen.getAllByRole('button', { name: /^\+ custom$/ })
     await user.click(customButtons[0])  // proteins picker
@@ -516,6 +482,13 @@ describe('Vault — recipe search', () => {
     await waitFor(() => expect(screen.getByText('Fish Tacos')).toBeInTheDocument())
     return { user, search: screen.getByRole('searchbox', { name: 'Search recipes' }) }
   }
+
+  it('the + button goes to the add-a-recipe screen (PRD-009)', async () => {
+    const onAddRecipe = vi.fn()
+    render(<Vault userId="test-user" onAddRecipe={onAddRecipe} />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Add a new recipe' }))
+    expect(onAddRecipe).toHaveBeenCalledTimes(1)
+  })
 
   it('typing filters the list and updates the count text', async () => {
     const { user, search } = await renderLoaded()
