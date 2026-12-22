@@ -8,11 +8,8 @@
  * If you change a prompt, model, or response shape here, update the
  * matching file in `api/` too.
  *
- * TODO(security): these endpoints are currently open — anyone who can
- * reach the server can spend the Anthropic budget. Before public deploy,
- * add rate limiting (express-rate-limit) and session auth (e.g. verify a
- * Supabase JWT on each request). Applies to the `api/` serverless
- * versions as well.
+ * Every AI route needs a signed-in user (verifyAuth), a per-minute limit
+ * (rateLimit) and the household's monthly cap (aiBudget).
  */
 
 import express from 'express'
@@ -28,6 +25,7 @@ import { createNormalizeMealNameHandler } from './api/_lib/normalizeMealNameHand
 import { supabaseAdmin } from './api/_lib/supabaseAdmin.js'
 import { requireAuthMiddleware } from './api/_lib/verifyAuth.js'
 import { createRateLimiter, ENDPOINT_LIMITS, RateLimitError } from './api/_lib/rateLimit.js'
+import { createAiMeter, sendIfCapReached } from './api/_lib/aiBudget.js'
 
 const ANTHROPIC_API_KEY = process.env.ANTHROPIC_API_KEY
 const API_PORT = Number(process.env.API_PORT || 3001)
@@ -77,6 +75,10 @@ function makeRateLimitMiddleware(endpoint) {
   }
 }
 
+// Puts an endpoint's AI calls on the household's monthly tab (ADR-006).
+const meterFor = (endpoint) => createAiMeter({ supabase: supabaseAdmin, endpoint })
+const meterSwap = meterFor('swap-suggestions')
+
 function parseJsonLoose(text, fallbackPattern) {
   try {
     return JSON.parse(text)
@@ -99,7 +101,7 @@ app.get('/health', (req, res) => {
 
 // PRD-006 P0.2: logic lives in api/_lib/analyzeRecipeHandler.js so this route
 // and the Vercel mirror in api/analyze-recipe.js stay in lockstep.
-app.post('/api/analyze-recipe', requireAuthMiddleware, makeRateLimitMiddleware('analyze-recipe'), createAnalyzeRecipeHandler({ anthropic, supabase: supabaseAdmin }))
+app.post('/api/analyze-recipe', requireAuthMiddleware, makeRateLimitMiddleware('analyze-recipe'), createAnalyzeRecipeHandler({ anthropic, supabase: supabaseAdmin, meter: meterFor('analyze-recipe') }))
 
 // PRD-002 P0.3: render the household preferences as a structured prompt block.
 // Returns '' when the field is missing or every sub-list is empty/null, so the
@@ -173,7 +175,7 @@ ${excludeBullets}${preferencesBlock}
 [${exampleArr}]`
 
   try {
-    const msg = await anthropic.messages.create({
+    const msg = await meterSwap(anthropic, req).messages.create({
       model: 'claude-haiku-4-5-20251001',
       max_tokens: 60 + 40 * requestedCount,
       messages: [{ role: 'user', content: prompt }],
@@ -189,6 +191,7 @@ ${excludeBullets}${preferencesBlock}
     )
     return res.json({ names: filtered.slice(0, requestedCount) })
   } catch (err) {
+    if (sendIfCapReached(res, err)) return
     return sendUpstreamError(res, err, 'swap-suggestions')
   }
 })
@@ -197,12 +200,12 @@ ${excludeBullets}${preferencesBlock}
 // Validation + prompt + parse logic lives in api/_lib/classifyHandler.js so
 // this route + the Vercel mirror in api/classify-ingredients.js stay in
 // lockstep. Reuses the module-scoped `anthropic` client.
-app.post('/api/classify-ingredients', requireAuthMiddleware, makeRateLimitMiddleware('classify-ingredients'), createClassifyIngredientsHandler({ anthropic, supabase: supabaseAdmin }))
+app.post('/api/classify-ingredients', requireAuthMiddleware, makeRateLimitMiddleware('classify-ingredients'), createClassifyIngredientsHandler({ anthropic, supabase: supabaseAdmin, meter: meterFor('classify-ingredients') }))
 
 // PRD-003 P0.3 (Bite B): /api/grocery-list (Haiku 4.5). Validation + prompt
 // + parse logic lives in api/_lib/groceryListHandler.js so this route + the
 // Vercel mirror in api/grocery-list.js stay in lockstep.
-app.post('/api/grocery-list', requireAuthMiddleware, makeRateLimitMiddleware('grocery-list'), createGroceryListHandler({ anthropic }))
+app.post('/api/grocery-list', requireAuthMiddleware, makeRateLimitMiddleware('grocery-list'), createGroceryListHandler({ anthropic, meter: meterFor('grocery-list') }))
 
 // Spell-check + title-case a single meal/recipe name. Used by Forage
 // (src/pages/AddRecipe) to standardize names before they're persisted. Haiku 4.5 —
@@ -210,7 +213,7 @@ app.post('/api/grocery-list', requireAuthMiddleware, makeRateLimitMiddleware('gr
 // + prompt + cache logic live in api/_lib/normalizeMealNameHandler.js so
 // this route + the Vercel mirror in api/normalize-meal-name.js stay in
 // lockstep automatically.
-app.post('/api/normalize-meal-name', requireAuthMiddleware, makeRateLimitMiddleware('normalize-meal-name'), createNormalizeMealNameHandler({ anthropic, supabase: supabaseAdmin }))
+app.post('/api/normalize-meal-name', requireAuthMiddleware, makeRateLimitMiddleware('normalize-meal-name'), createNormalizeMealNameHandler({ anthropic, supabase: supabaseAdmin, meter: meterFor('normalize-meal-name') }))
 
 app.listen(API_PORT, () => {
   console.log(`[api-server] listening on :${API_PORT} (CORS origin: ${corsOrigin})`)

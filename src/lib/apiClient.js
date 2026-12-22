@@ -13,6 +13,7 @@
  * parsing the same way it did before.
  */
 import { supabase } from './supabase.js'
+import { noteAiAnswer } from './aiPause.js'
 
 export async function apiFetch(path, options = {}) {
   const { data: { session } } = await supabase.auth.getSession()
@@ -23,5 +24,7 @@ export async function apiFetch(path, options = {}) {
   if (session?.access_token) {
     headers['Authorization'] = `Bearer ${session.access_token}`
   }
-  return fetch(path, { ...options, headers })
+  const res = await fetch(path, { ...options, headers })
+  await noteAiAnswer(res)
+  return res
 }

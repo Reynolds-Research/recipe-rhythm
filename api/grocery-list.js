@@ -9,8 +9,9 @@ import { supabaseAdmin } from './_lib/supabaseAdmin.js'
 import { createGroceryListHandler } from './_lib/groceryListHandler.js'
 import { requireAuth, AuthError } from './_lib/verifyAuth.js'
 import { createRateLimiter, ENDPOINT_LIMITS, RateLimitError } from './_lib/rateLimit.js'
+import { createAiMeter } from './_lib/aiBudget.js'
 
-const handle = createGroceryListHandler({ anthropic })
+const handle = createGroceryListHandler({ anthropic, meter: createAiMeter({ supabase: supabaseAdmin, endpoint: 'grocery-list' }) })
 const checkLimit = createRateLimiter({ supabase: supabaseAdmin, maxRequests: ENDPOINT_LIMITS['grocery-list'] })
 
 export default async function handler(req, res) {

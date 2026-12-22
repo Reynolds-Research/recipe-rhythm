@@ -120,3 +120,24 @@ publication on both. `fingerprint_public.sql` now also hashes the publication's 
 | 5 | step 1 again | Success; 5 tables in the publication |
 
 Applied on prod by Matt 2026-12-05; checked read-only the same day (tables, rules, triggers, grants and the publication match preview; `rr_week_change_after()` body identical, md5 `7c39986f…`).
+
+## Monthly AI cap — `ai_usage` + `ai_cap_exempt` (2026-12-22)
+
+`20261222000001_ai_monthly_cap.sql`: the AI tab and the two functions the API server uses (ADR-006).
+Before rehearsing, preview was checked against prod (read-only): same `households` and
+`household_members` columns, exactly one "Our kitchen" with 2 members on both, neither table there yet.
+
+| Step | Run | Result on preview, 2026-12-22 |
+|---|---|---|
+| A | `fingerprint_public.sql` | `ae653b84…` / 1262 / `b1db8f84…` |
+| 1 | `../migrations/20261222000001_ai_monthly_cap.sql` | Success |
+| 2 | `../migrations/verify_20261222000001.sql` | 6/6 pass |
+| 3 | `10_ai_cap_checks.sql` | 19/19 pass (all undone) |
+| 4 | `../migrations/rollback_20261222000001.sql` | false, false, false |
+| B | `fingerprint_public.sql` | **identical** to A |
+| 5 | step 1 again | Success; 1 exempt household, 2 functions |
+
+Running step 1 twice in a row, and 60 calls at the same moment (20 allowed, 40 refused, $2.00 on the
+tab), were checked on a throwaway local Postgres 16.
+
+For prod (Matt, SQL Editor): run step 1, then step 2 — expect 6 passes. Then merge the PR.

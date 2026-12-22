@@ -15,6 +15,7 @@
 
 import { ingredientFields, prepareScreenshot, readIngredients, MAX_SCREENSHOTS } from './recipeIngredients'
 import { toTitleCase } from './mealNameNormalize'
+import { aiPauseMessage } from './aiPause'
 import { cleanLink, linkMessage, screenshotMessage } from '../pages/Vault/recipeSourceHelpers'
 
 export const EMPTY_DRAFT = Object.freeze({
@@ -68,7 +69,10 @@ export async function draftFromScreenshots(files, { base = EMPTY_DRAFT, read = r
   try {
     const images = await Promise.all(picked.map((f) => prepare(f)))
     const result = await read({ name: base.name.trim(), url: base.recipeUrl, images })
-    return result ? { ok: true, draft: fill(base, result), message: null } : failed('unreadable')
+    if (result) return { ok: true, draft: fill(base, result), message: null }
+    // Out of AI for the month: more tries won't help, so let her type it in.
+    const paused = aiPauseMessage()
+    return paused ? { ok: true, draft: base, message: `${paused} You can still name it and save it.` } : failed('unreadable')
   } catch (err) {
     console.error('[recipeDraft] screenshots failed:', err?.message || err)
     return failed('failed')
@@ -88,6 +92,8 @@ export async function draftFromLink(rawUrl, { read = readIngredients } = {}) {
     console.error('[recipeDraft] link failed:', err?.message || err)
   }
   if (result?.source === 'page') return { ok: true, draft: fill(base, result), message: null }
+  const paused = aiPauseMessage()
+  if (!result && !page && paused) return { ok: true, draft: base, message: `${paused} You can still name it and save the link.` }
   return { ok: true, draft: base, message: linkMessage({ ok: false, reason: (page ?? result?.page)?.reason }).message }
 }
 
@@ -112,7 +118,7 @@ export async function draftFromWords(rawText, { read = readIngredients } = {}) {
   return {
     ok: true,
     draft: looksLikeName ? { ...EMPTY_DRAFT, name: toTitleCase(text) } : { ...EMPTY_DRAFT, notes: text },
-    message: 'Couldn’t fill in the details right now. You can still save it.',
+    message: `${aiPauseMessage() ?? 'Couldn’t fill in the details right now.'} You can still save it.`,
   }
 }
 

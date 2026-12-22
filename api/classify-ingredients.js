@@ -9,11 +9,12 @@ import { supabaseAdmin } from './_lib/supabaseAdmin.js'
 import { createClassifyIngredientsHandler } from './_lib/classifyHandler.js'
 import { requireAuth, AuthError } from './_lib/verifyAuth.js'
 import { createRateLimiter, ENDPOINT_LIMITS, RateLimitError } from './_lib/rateLimit.js'
+import { createAiMeter } from './_lib/aiBudget.js'
 
 // ADR-004: pass Supabase service-role client so the handler reaches
 // classifyIngredientsCached with cache I/O enabled. Null env ⇒ uncached
 // pass-through.
-const handle = createClassifyIngredientsHandler({ anthropic, supabase: supabaseAdmin })
+const handle = createClassifyIngredientsHandler({ anthropic, supabase: supabaseAdmin, meter: createAiMeter({ supabase: supabaseAdmin, endpoint: 'classify-ingredients' }) })
 const checkLimit = createRateLimiter({ supabase: supabaseAdmin, maxRequests: ENDPOINT_LIMITS['classify-ingredients'] })
 
 export default async function handler(req, res) {

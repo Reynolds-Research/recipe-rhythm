@@ -6,6 +6,16 @@ start clean: **Done** (with PR numbers) · **Verified** (what was checked, how) 
 
 ---
 
+## 2026-12-22 — Monthly AI cap per household (ADR-006)
+
+**Done:** each household gets $2 of AI a month, all of them together $20; Matt and Sara's household is exempt but recorded. Every AI call goes through `api/_lib/aiBudget.js`; at a limit the app says when the AI is back and the rest keeps working. Migration `20261222000001_ai_monthly_cap.sql`. Branch `claude/project-thread-push7r`.
+
+**Verified:** preview rehearsal (verify 6/6, scenarios 19/19, undo leaves an identical fingerprint, re-applied); 60 simultaneous $0.10 calls on a local Postgres stop at exactly $2.00; Vitest 1225/1225, build, ESLint, `lint:ds`.
+
+**Open / owed:** Matt applies the migration on prod and runs the verify (6/6), then merges. Until it is applied, AI is not capped.
+
+**Next:** tick the item in `TASKS.md` once it is on prod.
+
 ## 2026-12-22 — The 7 failing Playwright tests
 
 **Done:** the tests' fake database now has `week_ready` and `week_changes`, and the two-phone handoff tests follow today's screens: her button reads "Waiting on Matt" until he taps "I'm done picking". Branch `claude/project-thread-xw4kc0`. Tests only; no app change, no migration.
