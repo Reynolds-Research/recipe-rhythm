@@ -57,7 +57,7 @@ When working on a feature, **read the relevant PRD first**. Do not invent requir
 
 What has shipped per phase is in `docs/STATUS.md` — never in this file, so it can't go stale here.
 
-ADRs ([`docs/adr/`](docs/adr/)): ADR-001 planning-period save state · ADR-002 ingredient classification · ADR-003 implied-meat dish-name filter · ADR-004 server-side AI response cache (adds `SUPABASE_URL` / `SUPABASE_SERVICE_ROLE_KEY` to the API server) · ADR-005 recipe API buy-vs-build.
+ADRs ([`docs/adr/`](docs/adr/)): ADR-001 planning-period save state · ADR-002 ingredient classification · ADR-003 implied-meat dish-name filter · ADR-004 server-side AI response cache (adds `SUPABASE_URL` / `SUPABASE_SERVICE_ROLE_KEY` to the API server) · ADR-005 recipe API buy-vs-build · ADR-006 monthly AI spending cap (every AI call goes through `api/_lib/aiBudget.js`; a new model needs a price there).
 
 ## Workflow conventions
 

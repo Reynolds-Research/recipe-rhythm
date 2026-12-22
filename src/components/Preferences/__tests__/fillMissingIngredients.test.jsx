@@ -16,6 +16,7 @@ vi.mock('../../../lib/recipeIngredients', () => ({
 import Preferences from '../index'
 import { getPreferences } from '../../../lib/preferences'
 import { fillMissingIngredients, loadMissingIngredients } from '../../../lib/recipeIngredients'
+import { clearAiPause, noteAiAnswer } from '../../../lib/aiPause'
 
 const PREFS = {
   dietary_restrictions: [], excluded_ingredients: [], excluded_cuisines: [],
@@ -24,6 +25,7 @@ const PREFS = {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  clearAiPause()
   getPreferences.mockResolvedValue(PREFS)
 })
 
@@ -55,6 +57,19 @@ describe('Settings: recipes with no ingredient list', () => {
     await userEvent.click(await screen.findByRole('button', { name: /Fill in 2 recipes/ }))
     expect(await screen.findByRole('status')).toHaveTextContent('✓ Filled in 1 recipe. Some couldn’t be filled; try again later.')
     expect(screen.getByRole('button', { name: 'Fill in 1 recipe' })).toBeInTheDocument()
+  })
+
+  it("the month's AI help is used up: says when it's back, not to try again", async () => {
+    loadMissingIngredients.mockResolvedValue([{ name: 'A' }])
+    fillMissingIngredients.mockImplementation(async () => {
+      await noteAiAnswer(new Response(JSON.stringify({ error: 'ai_cap_reached', scope: 'household', resets_on: '2999-01-01' }), { status: 429 }))
+      return { filled: [], failed: ['A'] }
+    })
+    render(<Preferences userId="u1" />)
+    await userEvent.click(await screen.findByRole('button', { name: /Fill in 1 recipe/ }))
+    const status = await screen.findByRole('status')
+    expect(status).toHaveTextContent('Your AI help is used up for this month. It’s back January 1.')
+    expect(status).not.toHaveTextContent(/try again/i)
   })
 
   it('every recipe has a list: the section is hidden, and the old re-extract-all button is gone', async () => {

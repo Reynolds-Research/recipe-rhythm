@@ -12,6 +12,7 @@ import { loadUpcomingMeals, removeMeals } from '../../lib/plannedMeals'
 import {
   fillMissingIngredients, loadMissingIngredients, loadLinkedGuesses, readLinkedRecipes,
 } from '../../lib/recipeIngredients'
+import { aiPauseMessage } from '../../lib/aiPause'
 import ChipPicker from '../../pages/Vault/ChipPicker'
 import Logo from '../Logo'
 import YourName from './YourName'
@@ -557,7 +558,7 @@ export default function Preferences({ userId, onOpenAbout }) {
                   </p>
                 )}
                 {linkState.result.failed.length > 0 && (
-                  <p className="text-amber-800">Some couldn’t be read; try again later.</p>
+                  <p className="text-amber-800">{aiPauseMessage() ?? 'Some couldn’t be read; try again later.'}</p>
                 )}
               </div>
             )}
@@ -591,7 +592,7 @@ export default function Preferences({ userId, onOpenAbout }) {
                 {fillState.result.filled.length > 0
                   ? `✓ Filled in ${fillState.result.filled.length} recipe${fillState.result.filled.length === 1 ? '' : 's'}.`
                   : 'Nothing was filled in.'}
-                {fillState.result.failed.length > 0 && ' Some couldn’t be filled; try again later.'}
+                {fillState.result.failed.length > 0 && ` ${aiPauseMessage() ?? 'Some couldn’t be filled; try again later.'}`}
               </p>
             )}
           </section>

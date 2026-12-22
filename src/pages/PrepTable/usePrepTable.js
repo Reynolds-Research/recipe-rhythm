@@ -64,6 +64,7 @@ import {
   removeOwnItem as deleteOwnItem,
   WeekGroceryError,
 } from '../../lib/weekGroceries'
+import { aiPauseMessage } from '../../lib/aiPause'
 import { extrasStatus, guessedRecipeNames, nightsOffNames } from '../../lib/groceryRecipes'
 import {
   giveLabel as giveLabelFor,
@@ -702,7 +703,7 @@ export function usePrepTable(userId, { today = formatLocalDate() } = {}) {
   /**
    * Make the list for `conf`, reload, and open it. Failures leave the week
    * confirmed (the stamp is her say; the list can be made again).
-   * `failMsg` is for an unexpected failure.
+   * `failMsg` is for an unexpected failure; what to do next is added to it.
    */
   const makeList = async (conf, failMsg) => {
     setMaking(true)
@@ -715,7 +716,8 @@ export function usePrepTable(userId, { today = formatLocalDate() } = {}) {
       if (err instanceof WeekGroceryError && err.code === 'no_recipes') {
         setNotice("There's nothing on this week to make a grocery list from yet.")
       } else {
-        message = failMsg
+        const paused = err instanceof WeekGroceryError && err.code === 'api' ? aiPauseMessage() : null
+        message = `${failMsg} ${paused ?? 'Try again.'}`
       }
     } finally {
       setMaking(false)
@@ -746,7 +748,7 @@ export function usePrepTable(userId, { today = formatLocalDate() } = {}) {
           return false
         }
       }
-      return await makeList(conf, "The week is confirmed, but the grocery list couldn't be made. Try again.")
+      return await makeList(conf, "The week is confirmed, but the grocery list couldn't be made.")
     } finally {
       setBusy(false)
     }
@@ -758,7 +760,7 @@ export function usePrepTable(userId, { today = formatLocalDate() } = {}) {
     setBusy(true)
     setNotice(null)
     try {
-      return await makeList(confirmation, "Couldn't make the grocery list. Try again.")
+      return await makeList(confirmation, "Couldn't make the grocery list.")
     } finally {
       setBusy(false)
     }

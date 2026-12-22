@@ -14,12 +14,13 @@
  */
 import { ClassifyIngredientsError } from '../../src/lib/classifyIngredients.js'
 import { classifyIngredientsCached } from './classifyIngredientsCached.js'
+import { sendIfCapReached } from './aiBudget.js'
 
 function isNonEmptyString(v) {
   return typeof v === 'string' && v.trim().length > 0
 }
 
-export function createClassifyIngredientsHandler({ anthropic, supabase = null, classifyImpl = classifyIngredientsCached, tag = 'classify-ingredients' } = {}) {
+export function createClassifyIngredientsHandler({ anthropic, supabase = null, classifyImpl = classifyIngredientsCached, tag = 'classify-ingredients', meter = (client) => client } = {}) {
   return async function classifyIngredientsHandler(req, res) {
     if (!anthropic) return res.status(503).json({ error: 'api_key_missing' })
 
@@ -47,11 +48,12 @@ export function createClassifyIngredientsHandler({ anthropic, supabase = null, c
         ingredients: ingredients.map(s => s.trim()),
         recipeName: recipeName.trim(),
         cuisine: cuisine == null ? null : cuisine.trim() || null,
-        anthropicClient: anthropic,
+        anthropicClient: meter(anthropic, req),
         supabaseClient: supabase,
       })
       return res.status(200).json(result)
     } catch (err) {
+      if (sendIfCapReached(res, err)) return
       // Sanitized to the client; full error (including raw model output for
       // ClassifyIngredientsError) stays in the server log.
       const isParseFail = err instanceof ClassifyIngredientsError

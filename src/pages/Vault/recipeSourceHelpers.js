@@ -1,4 +1,5 @@
 import { formatAmount } from '../../lib/groceryRecipes'
+import { aiPauseMessage } from '../../lib/aiPause'
 
 /** "olive oil — 2 tbsp", "garlic — 3, minced", "salt". */
 export function ingredientLine(i) {
@@ -38,7 +39,7 @@ export function linkMessage(result) {
     screenshot: null,
   }
   if (result.reason in messages) return messages[result.reason] ? { kind: 'error', message: messages[result.reason] } : null
-  return { kind: 'error', message: 'Couldn’t read the recipe page. Try again, or add screenshots.' }
+  return { kind: 'error', message: aiPauseMessage() ?? 'Couldn’t read the recipe page. Try again, or add screenshots.' }
 }
 
 /** The message for a readRecipeScreenshots result (useVault). */
@@ -48,5 +49,6 @@ export function screenshotMessage(result) {
     'too-many': 'Pick up to 3 screenshots.',
     unreadable: 'Couldn’t find an ingredient list in those screenshots. Try clearer ones.',
   }
-  return { kind: 'error', message: messages[result.reason] ?? 'Couldn’t read those screenshots. Try again.' }
+  const paused = result.reason === 'too-many' ? null : aiPauseMessage()
+  return { kind: 'error', message: paused ?? messages[result.reason] ?? 'Couldn’t read those screenshots. Try again.' }
 }

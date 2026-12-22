@@ -10,12 +10,13 @@ import { supabaseAdmin } from './_lib/supabaseAdmin.js'
 import { createAnalyzeRecipeHandler } from './_lib/analyzeRecipeHandler.js'
 import { requireAuth, AuthError } from './_lib/verifyAuth.js'
 import { createRateLimiter, ENDPOINT_LIMITS, RateLimitError } from './_lib/rateLimit.js'
+import { createAiMeter } from './_lib/aiBudget.js'
 
 // ADR-004: pass the Supabase service-role client so analyze-recipe's
 // internal call to classifyIngredientsCached can read/write the cross-user
 // classification cache. Null when env vars aren't set ⇒ caching disabled,
 // AI still works.
-const handler = createAnalyzeRecipeHandler({ anthropic, supabase: supabaseAdmin })
+const handler = createAnalyzeRecipeHandler({ anthropic, supabase: supabaseAdmin, meter: createAiMeter({ supabase: supabaseAdmin, endpoint: 'analyze-recipe' }) })
 const checkLimit = createRateLimiter({ supabase: supabaseAdmin, maxRequests: ENDPOINT_LIMITS['analyze-recipe'] })
 
 export default async function analyzeRecipeServerless(req, res) {

@@ -90,8 +90,8 @@ Either way:
 1. Set `ANTHROPIC_API_KEY` (no `VITE_` prefix) as a server-only secret.
 2. Tighten `CORS_ORIGIN` from the dev default (`http://localhost:5173`)
    to the deployed client origin.
-3. Add rate limiting and auth before exposing publicly — see follow-up
-   below.
+3. Every `/api/*` route needs a signed-in user, has a per-minute limit, and
+   counts against a monthly AI spending cap ([ADR-006](adr/ADR-006-monthly-ai-cap.md)).
 
 ## Design system rules
 
@@ -188,9 +188,6 @@ than reinventing the styling:
 
 ## Known follow-ups
 
-- **Rate limiting**: `/api/*` is currently open. Anyone who can reach
-  the server can spend the Anthropic budget. Before public deploy, add
-  `express-rate-limit` and verify a Supabase JWT per request.
 - **Unified request validation**: request bodies are currently trusted.
   A lightweight schema (zod/valibot) would reject malformed payloads
   before they reach Anthropic.
