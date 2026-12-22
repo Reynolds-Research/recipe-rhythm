@@ -141,6 +141,7 @@ Nav simplification work that doesn't belong to any one PRD.
 
 - [x] **P0.1** (PR #72): `grocery_lists` + `grocery_list_items` schema with RLS.
 - [x] **Shop amounts + "Assumed you have"** (PRs #225 + #226, 2026-11-06; TASKS item, not a PRD row): `grocery_list_items.quantity` = what to buy in store units, new `recipe_quantity` + `assumed` (migration `20261105000002`); the Prep Table's grocery sheet shows "Recipes use …" where it differs and a collapsed "Assumed you have" group (Add / Always have → `household_preferences.pantry_staples`). The old Groceries tab shows the buy amounts; assumed items appear there as plain lines until the switch-over.
+- [x] **P2.5a Send to Whole Foods** (PR #258, 2026-12-22): button at the bottom of the grocery sheet hands the list to a Whole Foods cart on Amazon; `src/lib/amazonHandoff.js` + `WholeFoodsBar.jsx`. No database or API change. Matt reports Sara's phone try went very well.
 - [x] **P0.3** (PR #72): `/api/grocery-list` Haiku 4.5 endpoint (+ Vercel mirror).
 - [x] **P0.4** (PR — see commit `af9479d`, "Bite C-1"): `GroceryList` page + nav entry + post-Serve CTA.
 - [x] **P0.5** (same Bite C-1): Generate / Regenerate action wired up.

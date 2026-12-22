@@ -1,9 +1,11 @@
 import { useId, useState } from 'react'
+import { motion } from 'framer-motion'
 import { Sheet } from 'react-modal-sheet'
 import { ChevronDown, ChevronUp, Loader2, X } from 'lucide-react'
 import { GROCERY_SECTIONS } from '../../lib/constants'
 import { addUpAmount, showRecipeLine, splitList } from '../../lib/groceryAmounts'
 import { extrasNote, guessNote, missingNote } from './labels'
+import WholeFoodsBar from './WholeFoodsBar'
 
 const ACTION = 'inline-flex items-center min-h-[44px] text-sm font-semibold text-brand-600 hover:text-brand-700 disabled:opacity-50'
 const QUIET_ACTION = 'inline-flex items-center min-h-[44px] text-sm font-medium text-gray-700 hover:text-gray-900 disabled:opacity-50'
@@ -226,13 +228,24 @@ function OwnItems({ items, onAdd, onRemove }) {
 }
 
 /**
+ * Keeps its children in view at the bottom of the screen while the list
+ * scrolls. Opened at 85%, the sheet is full height but slid down by `y`, so
+ * its own bottom edge is off the screen; the margin lifts the bar back up.
+ */
+function PinnedToBottom({ children }) {
+  const { y } = Sheet.useContext()
+  return <motion.div className="shrink-0 pb-safe bg-white" style={{ marginBottom: y }}>{children}</motion.div>
+}
+
+/**
  * The confirmed week's grocery list, by store section (PRD-008 P0.6).
  * Each line shows what to buy, with what the recipes use under it when that
  * differs; cupboard items sit in "Assumed you have" until she adds one; her
- * own lines sit in "Added by you" at the bottom (2c).
+ * own lines sit in "Added by you" at the bottom (2c). "Send to Whole Foods"
+ * stays in view under the list (2026-12-22, PRD-003 P2.5).
  *
  * @param {{
- *   open: boolean, loading: boolean, failed?: boolean, items: object[],
+ *   listId?: string|null, open: boolean, loading: boolean, failed?: boolean, items: object[],
  *   staples?: string[], subtitle?: string|null,
  *   onSetAssumed?: (item: object, assumed: boolean) => Promise<void>,
  *   onSetAlwaysHave?: (item: object, on: boolean) => Promise<void>,
@@ -243,7 +256,7 @@ function OwnItems({ items, onAdd, onRemove }) {
  * }} props
  */
 export default function GrocerySheet({
-  open, loading, failed = false, items = [], staples = [], subtitle = null,
+  listId = null, open, loading, failed = false, items = [], staples = [], subtitle = null,
   onSetAssumed = async () => {}, onSetAlwaysHave = async () => {},
   onAddOwn = async () => {}, onRemoveOwn = async () => {}, onClose,
   guessed = [], estimatedExtras = [], missingExtras = [], nightsOff = [], updating = false, onUpdateList,
@@ -340,6 +353,11 @@ export default function GrocerySheet({
             )}
           </div>
         </Sheet.Content>
+        {ready && open && listed.length > 0 && (
+          <PinnedToBottom>
+            <WholeFoodsBar key={listId} listId={listId} items={listed} disabled={updating} />
+          </PinnedToBottom>
+        )}
       </Sheet.Container>
       <Sheet.Backdrop onClick={onClose} />
     </Sheet>

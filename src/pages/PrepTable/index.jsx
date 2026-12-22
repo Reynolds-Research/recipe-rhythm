@@ -277,6 +277,7 @@ export default function PrepTable({ userId, today }) {
         open={pt.groceries.open}
         loading={pt.groceries.loading}
         failed={pt.groceries.failed}
+        listId={pt.groceries.listId}
         items={pt.groceries.items}
         staples={pt.groceries.staples}
         subtitle={pt.groceries.open ? groceriesSubtitle(pt) : null}
