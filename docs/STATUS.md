@@ -4,7 +4,7 @@
 >
 > Planning happens in Claude Cowork (Claude Desktop). Execution happens in Claude Code. This file is the bridge between the two surfaces.
 
-**Last verified:** 2026-11-07 against `main` (`c3e0374`) + prod (read-only) — PRD-008 phase 2 complete (ticked); phase 3 (Matt's nights) data on prod and screens merged; recipes read from their links. Previous: 2026-11-06.
+**Last verified:** 2026-12-22 against `main` (`b78676b`) for PRD-009 only: phase 1 built in #259 (`e438875`), not merged. Previous: 2026-11-07 against `main` (`c3e0374`) + prod (read-only) — PRD-008 phase 2 complete (ticked); phase 3 (Matt's nights) data on prod and screens merged; recipes read from their links. Previous: 2026-11-06.
 **Maintained by:** whoever ships a PRD phase (Claude Code) — see "How this file is maintained" at the bottom.
 
 > **📍 Roadmap:** Near-term sequencing of what to do *next* lives in [`docs/ROADMAP.md`](./ROADMAP.md) (created 2026-06-16, stability-first, ~3 sprints). This file (STATUS.md) remains the source of truth for what has *shipped*.

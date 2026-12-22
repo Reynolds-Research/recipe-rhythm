@@ -10,7 +10,7 @@ start clean: **Done** (with PR numbers) · **Verified** (what was checked, how) 
 
 **Done:** design and build plan for replacing Log with Forage (PRD-009); phase 1: past planned dinners count as eaten for suggestions and "Last cooked". PR #259, branch `claude/project-thread-wcgunu`. No migration.
 
-**Verified:** Vitest 1097/1097, ESLint, `lint:ds`, build. Prod, read-only: 19 of 44 recipes will show a "Last cooked" date, up from 1.
+**Verified:** Vitest 1102/1102, ESLint, `lint:ds`, build. Prod, read-only: 19 of 44 recipes will show a "Last cooked" date, up from 1.
 
 **Open / owed:** Matt merges #259.
 

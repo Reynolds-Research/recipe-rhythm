@@ -76,6 +76,17 @@ describe('suggestForDays — history from the plan', () => {
     expect(suggestForDays({ dates: ['2026-12-23'], vault: two, history })['2026-12-23'].id).toBe('b')
   })
 
+  // Reviewer, 2026-12-22: dates were compared as UTC midnight against "now
+  // minus 7 days" with its time of day, so in the evening the oldest day of
+  // the week dropped out early.
+  it.each(['T00:30:00', 'T12:00:00', 'T23:30:00'])('counts the whole seventh day back, at %s', (time) => {
+    vi.setSystemTime(new Date(`2026-12-26${time}`)) // local time, a Saturday
+    for (const planned_on of ['2026-12-19', '2026-12-20']) {
+      const history = [{ vault_id: 'a', name: 'Tacos', planned_on }]
+      expect(suggestForDays({ dates: ['2026-12-28'], vault: two, history })['2026-12-28'].id).toBe('b')
+    }
+  })
+
   it('counts a dinner once when it is both logged and planned that day', () => {
     const spy = vi.spyOn(recommendations, 'getRecommendations')
     suggestForDays({

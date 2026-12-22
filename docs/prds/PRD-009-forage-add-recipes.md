@@ -5,7 +5,7 @@
 **Build plan:** [docs/prompts/prd-009-forage-build-plan.md](../prompts/prd-009-forage-build-plan.md)
 
 CONFIRMED = Matt said it. INFERRED = Claude's design call, for Matt to correct.
-The name "Forage" is CONFIRMED (Matt, 2026-12-22). The sketch shows an earlier tab order; section 2 has the right one.
+The name "Forage" is CONFIRMED (Matt, 2026-12-22).
 
 ![Sketch of the four screens](../screenshots/prd-009-forage-sketch.png)
 
@@ -31,7 +31,7 @@ The name "Forage" is CONFIRMED (Matt, 2026-12-22). The sketch shows an earlier t
 3. **Check.** The name, ingredients, servings and tags are filled in. She can fix the name, open "Edit details" for the rest, and save. Nothing is saved before this.
 4. **Saved.** Pick a night (this week or next), put it on the Maybe list, or add another.
 5. **One way in.** The Cookbook's + opens this tab; the old long form goes away. (CONFIRMED)
-6. **The app opens on the Prep Table.** Tab order, left to right in the order things happen: Forage, Prep Table, Cookbook, Calendar. (CONFIRMED, Matt 2026-12-22)
+6. **The app opens on the Prep Table.** Tab order, left to right in the order things happen: found, saved, planned, cooked. Forage, Cookbook, Prep Table, Calendar. (CONFIRMED, Matt 2026-12-22)
 7. **The Log screen is removed.** Its saved entries stay in the database.
 
 ### When things go wrong

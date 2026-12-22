@@ -177,7 +177,7 @@ Copy: headers "Found something good?", "What goes in it?", "Does this look right
 - Delete: `src/pages/LogMode.jsx` and its three tests; `src/__tests__/App.recentMeals.test.jsx`; `src/pages/Vault/RecipeForm.jsx` and its test; `src/components/VaultMatchSheet.jsx`; `src/lib/vaultMatch.js` and its test
 - Test: `src/__tests__/App.tabs.test.jsx`
 
-- [ ] **Step 1: Failing tests.** The app opens on the Prep Table; tabs read Forage, Prep Table, Cookbook, Calendar in that order; no "Log" button; the Cookbook's "Add a new recipe" button shows AddRecipe; `onOpenRecipe('r1')` shows the Cookbook with `r1` expanded (`sessionStorage['vault-expanded-id']`).
+- [ ] **Step 1: Failing tests.** The app opens on the Prep Table; tabs read Forage, Cookbook, Prep Table, Calendar in that order; no "Log" button; the Cookbook's "Add a new recipe" button shows AddRecipe; `onOpenRecipe('r1')` shows the Cookbook with `r1` expanded (`sessionStorage['vault-expanded-id']`).
 - [ ] **Step 2:** Implement. `Vault` gains `onAddRecipe`, and its inline form goes. `App` loses the recent-meals query. Tab icon: `CirclePlus`.
 - [ ] **Step 3:** Move any assertion in a deleted test that still applies (screenshot limits, spelling check) into Task 4's tests. Check that `rg "LogMode|RecipeForm|vaultMatch|VaultMatchSheet" src` finds nothing. The `meals` table and `vault_fuzzy_match` stay in the database.
 - [ ] **Step 4:** Update `e2e/vault.spec.js`: add a recipe from words, plan it, see it in the Cookbook. Run the Playwright suite with `--trace off`.

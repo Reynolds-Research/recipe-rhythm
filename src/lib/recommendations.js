@@ -5,6 +5,7 @@
  */
 
 import { passesPreferences } from './preferenceFilter'
+import { formatLocalDate } from './dateUtils'
 
 const RECENCY_DAYS = 7  // exclude meals eaten within this window
 
@@ -22,16 +23,26 @@ export const PREP_TIME_PENALTY = 15
 export const DEFAULT_MAX_PREP_TIME_MINUTES = 90
 
 /**
+ * The local calendar day N days ago, as 'YYYY-MM-DD'. Dates are compared as
+ * text: turning 'YYYY-MM-DD' into a Date means midnight UTC, which dropped the
+ * oldest day early depending on the hour and time zone.
+ */
+function daysAgo(days) {
+  const d = new Date()
+  d.setDate(d.getDate() - days)
+  return formatLocalDate(d)
+}
+
+/**
  * Returns meals eaten in the last N days as a Set of vault_ids
  * so we can quickly exclude them from suggestions.
  */
 function getRecentVaultIds(meals, days = RECENCY_DAYS) {
-  const cutoff = new Date()
-  cutoff.setDate(cutoff.getDate() - days)
+  const cutoff = daysAgo(days)
 
   return new Set(
     meals
-      .filter(m => m.vault_id && new Date(m.eaten_on) >= cutoff)
+      .filter(m => m.vault_id && m.eaten_on >= cutoff)
       .map(m => m.vault_id)
   )
 }
@@ -59,9 +70,8 @@ function buildFrequencyMap(meals) {
  * protein, cooking method, and carb base.
  */
 function buildWeeklyAttributes(meals, vaultById) {
-  const cutoff = new Date()
-  cutoff.setDate(cutoff.getDate() - RECENCY_DAYS)
-  const weekMeals = meals.filter(m => new Date(m.eaten_on) >= cutoff)
+  const cutoff = daysAgo(RECENCY_DAYS)
+  const weekMeals = meals.filter(m => m.eaten_on >= cutoff)
 
   const cuisines       = new Set()
   const flavors        = new Set()

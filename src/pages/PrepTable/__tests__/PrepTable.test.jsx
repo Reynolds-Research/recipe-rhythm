@@ -260,6 +260,14 @@ describe('✨ suggest — saved only on ✓ (D3)', () => {
     expect(await within(thu).findByText('Green curry')).toBeInTheDocument()
   })
 
+  it('"Suggest the empty days" skips dinners planned before this week', async () => {
+    pm.loadPlannedHistory.mockResolvedValue([{ vault_id: 'v1', name: 'Green curry', planned_on: '2026-10-29' }])
+    renderPage()
+    await userEvent.click(await screen.findByRole('button', { name: /Suggest the empty days/ }))
+    expect(await screen.findAllByText('Suggestion · not saved yet')).toHaveLength(2)
+    expect(screen.queryByRole('button', { name: 'Keep Green curry' })).not.toBeInTheDocument()
+  })
+
   it('still loads the week when the history read fails', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {})
     pm.loadPlannedHistory.mockRejectedValue(new Error('offline'))
