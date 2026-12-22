@@ -6,6 +6,18 @@ start clean: **Done** (with PR numbers) · **Verified** (what was checked, how) 
 
 ---
 
+## 2026-12-22 — The 7 failing Playwright tests
+
+**Done:** the tests' fake database now has `week_ready` and `week_changes`, and the two-phone handoff tests follow today's screens: her button reads "Waiting on Matt" until he taps "I'm done picking". Branch `claude/project-thread-xw4kc0`. Tests only; no app change, no migration.
+
+**Verified:** Playwright 14/14 (was 7/14), Vitest 1186/1186, ESLint on `e2e/`, build; independent reviewer PASS.
+
+**Open / owed:** the fake database doesn't write change notes (a swap after "I'm done picking"); it refuses that change and logs an error saying so. Playwright still runs only after a merge, not on PRs.
+
+**Next:** Sara's phone check of Forage (criterion 2.8), then PRD-008 4b.
+
+---
+
 ## 2026-12-22 — Forage: the tab itself (PRD-009 phase 2)
 
 **Done:** Forage replaces Log: add a recipe from screenshots, her own words, a link or a photo of a page, check it, save it, pick a night. The app opens on the Prep Table. PR #260, branch `claude/project-thread-wcgunu`. No migration. Also closes R1.3, P1-1 and P1-3 in TASKS.
