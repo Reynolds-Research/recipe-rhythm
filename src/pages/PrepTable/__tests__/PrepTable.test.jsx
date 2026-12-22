@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, within, waitFor, act } from '@testing-library/react'
+import { clearAiPause, noteAiAnswer } from '../../../lib/aiPause'
 import userEvent from '@testing-library/user-event'
 
 // PRD-008 2b-2 — the new Prep Table. The data layer (plannedMeals.js, tested on
@@ -1015,6 +1016,22 @@ describe('Confirm the week', () => {
     await userEvent.click(await confirmButton())
     expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't confirm the week. Try again.")
     expect(wg.makeWeekGroceryList).not.toHaveBeenCalled()
+  })
+
+  it("the month's AI help is used up: says when it's back, not to try again", async () => {
+    await noteAiAnswer(new Response(JSON.stringify({ error: 'ai_cap_reached', scope: 'household', resets_on: '2999-01-01' }), { status: 429 }))
+    try {
+      setWeek({ meals: FULL_WEEK })
+      wg.loadConfirmation.mockResolvedValueOnce(null).mockResolvedValue({ ...CONF, grocery_list_id: null })
+      wg.makeWeekGroceryList.mockRejectedValueOnce(new wg.WeekGroceryError('api', 'grocery-list API 429'))
+      renderPage()
+      await userEvent.click(await confirmButton())
+      const alert = await screen.findByRole('alert')
+      expect(alert).toHaveTextContent("The week is confirmed, but the grocery list couldn't be made. Your AI help is used up for this month. It’s back January 1.")
+      expect(alert).not.toHaveTextContent('Try again')
+    } finally {
+      clearAiPause()
+    }
   })
 
   it('the list fails: the week stays confirmed and offers to make the list', async () => {

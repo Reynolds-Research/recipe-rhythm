@@ -17,6 +17,7 @@ import { buildAnalyzeRecipePromptBlock } from '../../src/lib/constants.js'
 import { ClassifyIngredientsError } from '../../src/lib/classifyIngredients.js'
 import { classifyIngredientsCached } from './classifyIngredientsCached.js'
 import { readRecipePage as readRecipePageDefault } from './recipePage.js'
+import { sendIfCapReached } from './aiBudget.js'
 
 // When the AI can't infer servings and the caller didn't supply a default,
 // fall back to 4 (a reasonable single-household serving count).
@@ -114,6 +115,7 @@ function buildUserChipsBlock(userChips) {
 
 export function createAnalyzeRecipeHandler({
   anthropic, supabase = null, tag = 'analyze-recipe', readRecipePage = readRecipePageDefault,
+  meter = (client) => client, // createAiMeter: puts each AI call on the household's monthly tab
 } = {}) {
   return async function analyzeRecipeHandler(req, res) {
     if (!anthropic) return res.status(503).json({ error: 'api_key_missing' })
@@ -188,8 +190,9 @@ export function createAnalyzeRecipeHandler({
 
     content.push({ type: 'text', text: textPrompt })
 
+    const client = meter(anthropic, req)
     try {
-      const msg = await anthropic.messages.create({
+      const msg = await client.messages.create({
         model: 'claude-sonnet-4-6',
         max_tokens: 1500,
         messages: [{ role: 'user', content }],
@@ -233,7 +236,7 @@ export function createAnalyzeRecipeHandler({
               ingredients: ingredientNames,
               recipeName: (parsed.name || name || '').trim() || 'Untitled recipe',
               cuisine: parsed.cuisine_type || null,
-              anthropicClient: anthropic,
+              anthropicClient: client,
               supabaseClient: supabase,
             })
             ingredients_classified = Array.isArray(result?.classifications)
@@ -265,6 +268,7 @@ export function createAnalyzeRecipeHandler({
         ...(page ? { page: page.read ? { read: true, kind: page.kind } : { read: false, reason: page.reason } } : {}),
       })
     } catch (err) {
+      if (sendIfCapReached(res, err)) return
       console.error(`[api] ${tag} upstream error:`, err?.status || '', err?.message || err)
       return res.status(502).json({ error: 'upstream_failed' })
     }

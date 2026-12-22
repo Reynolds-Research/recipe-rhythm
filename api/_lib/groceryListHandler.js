@@ -13,6 +13,7 @@
  * by method already via app.post).
  */
 import { buildGroceryList, GroceryListError } from '../../src/lib/groceryList.js'
+import { sendIfCapReached } from './aiBudget.js'
 
 function isNonEmptyString(v) {
   return typeof v === 'string' && v.trim().length > 0
@@ -47,7 +48,7 @@ function isValidExtra(x) {
   return true
 }
 
-export function createGroceryListHandler({ anthropic, buildImpl = buildGroceryList, tag = 'grocery-list' } = {}) {
+export function createGroceryListHandler({ anthropic, buildImpl = buildGroceryList, tag = 'grocery-list', meter = (client) => client } = {}) {
   return async function groceryListHandler(req, res) {
     if (!anthropic) return res.status(503).json({ error: 'api_key_missing' })
 
@@ -103,10 +104,11 @@ export function createGroceryListHandler({ anthropic, buildImpl = buildGroceryLi
           with: typeof x.with === 'string' ? x.with.trim() : null,
           servings: x.servings ?? null,
         })),
-        anthropicClient: anthropic,
+        anthropicClient: meter(anthropic, req),
       })
       return res.status(200).json(result)
     } catch (err) {
+      if (sendIfCapReached(res, err)) return
       // Sanitized to the client; full error (including raw model output for
       // GroceryListError) stays in the server log.
       const isParseFail = err instanceof GroceryListError

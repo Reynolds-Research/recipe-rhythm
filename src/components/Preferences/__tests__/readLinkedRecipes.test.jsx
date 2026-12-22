@@ -17,6 +17,7 @@ vi.mock('../../../lib/recipeIngredients', () => ({
 import Preferences from '../index'
 import { getPreferences } from '../../../lib/preferences'
 import { loadLinkedGuesses, readLinkedRecipes } from '../../../lib/recipeIngredients'
+import { clearAiPause, noteAiAnswer } from '../../../lib/aiPause'
 
 const PREFS = {
   dietary_restrictions: [], excluded_ingredients: [], excluded_cuisines: [],
@@ -26,6 +27,7 @@ const LINKED = [{ name: 'One Pan Turkey Sweet Potato Skillet' }, { name: 'Cheese
 
 beforeEach(() => {
   vi.clearAllMocks()
+  clearAiPause()
   getPreferences.mockResolvedValue(PREFS)
 })
 
@@ -47,6 +49,19 @@ describe('Settings: read recipes from their links', () => {
     expect(status).toHaveTextContent('✓ Read the real amounts for 1 recipe.')
     expect(status).toHaveTextContent('add screenshots in the Cookbook: Cheese Tuna Orzo.')
     expect(screen.getByRole('button', { name: 'Read 1 recipe from their links' })).toBeInTheDocument()
+  })
+
+  it("the month's AI help is used up: says when it's back, not to try again", async () => {
+    loadLinkedGuesses.mockResolvedValue(LINKED)
+    readLinkedRecipes.mockImplementation(async () => {
+      await noteAiAnswer(new Response(JSON.stringify({ error: 'ai_cap_reached', scope: 'household', resets_on: '2999-01-01' }), { status: 429 }))
+      return { read: [], needScreenshots: [], failed: LINKED.map((r) => r.name) }
+    })
+    render(<Preferences userId="u1" />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Read 2 recipes from their links' }))
+    const status = await screen.findByRole('status')
+    expect(status).toHaveTextContent('Your AI help is used up for this month. It’s back January 1.')
+    expect(status).not.toHaveTextContent(/try again/i)
   })
 
   it('nothing linked with a guess: the section is not shown', async () => {

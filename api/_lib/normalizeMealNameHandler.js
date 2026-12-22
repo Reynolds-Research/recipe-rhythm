@@ -17,6 +17,7 @@
  */
 import { parseJsonLoose, sendUpstreamError } from './anthropic.js'
 import { normalizeForCache } from './supabaseAdmin.js'
+import { sendIfCapReached } from './aiBudget.js'
 
 const CACHE_TABLE = 'meal_name_normalizations_cache'
 const MODEL = 'claude-haiku-4-5-20251001'
@@ -80,7 +81,7 @@ async function writeCache(supabase, inputNorm, corrected) {
   }
 }
 
-export function createNormalizeMealNameHandler({ anthropic, supabase = null, tag = 'normalize-meal-name' } = {}) {
+export function createNormalizeMealNameHandler({ anthropic, supabase = null, tag = 'normalize-meal-name', meter = (client) => client } = {}) {
   return async function normalizeMealNameHandler(req, res) {
     if (!anthropic) return res.status(503).json({ error: 'api_key_missing' })
 
@@ -99,7 +100,7 @@ export function createNormalizeMealNameHandler({ anthropic, supabase = null, tag
 
     // === Cache miss → call Anthropic ===
     try {
-      const msg = await anthropic.messages.create({
+      const msg = await meter(anthropic, req).messages.create({
         model: MODEL,
         max_tokens: 100,
         messages: [{ role: 'user', content: PROMPT_TEMPLATE(raw) }],
@@ -118,6 +119,7 @@ export function createNormalizeMealNameHandler({ anthropic, supabase = null, tag
 
       return res.json({ corrected })
     } catch (err) {
+      if (sendIfCapReached(res, err)) return
       return sendUpstreamError(res, err, tag)
     }
   }

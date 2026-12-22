@@ -26,6 +26,7 @@
  * `analyze` is injectable (tests); it defaults to the real /api/analyze-recipe call.
  */
 
+import { aiPauseMessage } from './aiPause'
 import { analyzeRecipe } from './analyzeRecipe'
 import { getHouseholdId } from './household'
 import { mergeWithUserOverrides } from './classificationOverrides'
@@ -204,6 +205,7 @@ export async function readLinkedRecipes(supabase, userId, { onProgress = () => {
       console.warn('[recipeIngredients] link read failed', recipe.name, err)
       out.failed.push(recipe.name)
     }
+    if (aiPauseMessage()) break // out of AI for the month: the rest would fail too
   }
   return out
 }
@@ -243,6 +245,7 @@ export async function fillMissingIngredients(supabase, userId, { onProgress = ()
       console.warn('[recipeIngredients] fill failed', recipe.name, err)
       out.failed.push(recipe.name)
     }
+    if (aiPauseMessage()) break // out of AI for the month: the rest would fail too
   }
   return out
 }

@@ -4,6 +4,7 @@ import { Plus, X, Loader2, BookmarkPlus, Trash2 } from 'lucide-react'
 import Logo from '../../components/Logo'
 import { useHaptics } from '../../hooks/useHaptics'
 import RecipeCard from './RecipeCard'
+import { aiPauseMessage } from '../../lib/aiPause'
 import { linkMessage, saveLinkThenRead, screenshotMessage } from './recipeSourceHelpers'
 import { useVault } from './useVault'
 import { chipsRequireReExtraction } from '../../lib/chipDiff'
@@ -242,7 +243,7 @@ export default function Vault({ userId, onAddRecipe }) {
         console.error('[Vault] re-extract ingredients failed:', err)
         setReExtractStatus({
           kind: 'error',
-          message: "Couldn't refresh ingredients — try again later",
+          message: aiPauseMessage() ?? "Couldn't refresh ingredients — try again later",
         })
       }
     }

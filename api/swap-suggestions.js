@@ -6,8 +6,10 @@ import { anthropic, parseJsonLoose, sendUpstreamError } from './_lib/anthropic.j
 import { supabaseAdmin } from './_lib/supabaseAdmin.js'
 import { requireAuth, AuthError } from './_lib/verifyAuth.js'
 import { createRateLimiter, ENDPOINT_LIMITS, RateLimitError } from './_lib/rateLimit.js'
+import { createAiMeter, sendIfCapReached } from './_lib/aiBudget.js'
 
 const checkLimit = createRateLimiter({ supabase: supabaseAdmin, maxRequests: ENDPOINT_LIMITS['swap-suggestions'] })
+const meter = createAiMeter({ supabase: supabaseAdmin, endpoint: 'swap-suggestions' })
 
 // PRD-002 P0.3: render the household preferences as a structured prompt block.
 // Returns '' when the field is missing or every sub-list is empty/null, so the
@@ -100,7 +102,7 @@ ${excludeBullets}${preferencesBlock}
 [${exampleArr}]`
 
   try {
-    const msg = await anthropic.messages.create({
+    const msg = await meter(anthropic, req).messages.create({
       model: 'claude-haiku-4-5-20251001',
       max_tokens: 60 + 40 * requestedCount,
       messages: [{ role: 'user', content: prompt }],
@@ -116,6 +118,7 @@ ${excludeBullets}${preferencesBlock}
     )
     return res.json({ names: filtered.slice(0, requestedCount) })
   } catch (err) {
+    if (sendIfCapReached(res, err)) return
     return sendUpstreamError(res, err, 'swap-suggestions')
   }
 }

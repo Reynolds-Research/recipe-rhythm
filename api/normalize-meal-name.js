@@ -12,8 +12,9 @@ import { supabaseAdmin } from './_lib/supabaseAdmin.js'
 import { createNormalizeMealNameHandler } from './_lib/normalizeMealNameHandler.js'
 import { requireAuth, AuthError } from './_lib/verifyAuth.js'
 import { createRateLimiter, ENDPOINT_LIMITS, RateLimitError } from './_lib/rateLimit.js'
+import { createAiMeter } from './_lib/aiBudget.js'
 
-const handle = createNormalizeMealNameHandler({ anthropic, supabase: supabaseAdmin })
+const handle = createNormalizeMealNameHandler({ anthropic, supabase: supabaseAdmin, meter: createAiMeter({ supabase: supabaseAdmin, endpoint: 'normalize-meal-name' }) })
 const checkLimit = createRateLimiter({ supabase: supabaseAdmin, maxRequests: ENDPOINT_LIMITS['normalize-meal-name'] })
 
 export default async function handler(req, res) {
