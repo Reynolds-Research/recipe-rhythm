@@ -23,6 +23,9 @@ WITH checks(ord, check_name, expected, actual) AS (
                  count(*) FILTER (WHERE has_function_privilege('anon', oid, 'EXECUTE'))
             FROM pg_proc WHERE pronamespace = 'public'::regnamespace
              AND proname IN ('ai_budget_reserve', 'ai_budget_settle'))
+  UNION ALL SELECT 22, 'calls that arrive together are handled one at a time', 'true',
+         (SELECT bool_or(prosrc LIKE '%PERFORM pg_advisory_xact_lock(hashtext(''ai_budget''))%')
+            FROM pg_proc WHERE pronamespace = 'public'::regnamespace AND proname = 'ai_budget_reserve')::text
   UNION ALL SELECT 30, 'exempt: exactly one household, "Our kitchen", with 2 members', '1 / Our kitchen / 2',
          (SELECT count(*) || ' / ' || coalesce(string_agg(h.name, ', '), 'none') || ' / ' ||
                  coalesce(sum((SELECT count(*) FROM public.household_members m WHERE m.household_id = h.id)), 0)

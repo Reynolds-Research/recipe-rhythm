@@ -30,6 +30,9 @@ is not profit; it is not losing money.
 Reserving first matters because calls arrive together. If the server only looked at past spending, ten calls
 in the same second would all see "room left". The database handles reservations one at a time.
 
+"The most" is deliberately generous: every byte of text counts as a token, though it is usually nearer four
+bytes a token. So the last few cents of the $2 can be refused, but no wording can cost more than was reserved.
+
 The check wraps the Anthropic client (`api/_lib/aiBudget.js`), not each endpoint's front door, so an answer
 from our own cache (ADR-004) still works at the limit, and a recipe read's two AI calls both count.
 
@@ -42,8 +45,8 @@ A refused call answers `429 { error: 'ai_cap_reached', scope: 'household' | 'eve
 | Migration not applied | Not capped, logged | The code can deploy before or after the migration |
 | No Supabase keys (local dev) | Not capped | Same as the rate limiter |
 | Any other database error, or no household | AI call refused | This guards money |
-| Anthropic answers with an error | Taken off the tab | Not billed |
-| The connection drops, or the server stops midway | The higher amount stays | It may have been billed |
+| Anthropic answers with an error | Asked again if it is just busy (twice at most), else taken off the tab | Not billed |
+| The connection drops, or the server stops midway | The higher amount stays, and we don't ask again | It may have been billed |
 
 So the tab can run ahead of the real bill, but is not expected to fall behind it.
 

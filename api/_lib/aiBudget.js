@@ -41,8 +41,11 @@ const UNKNOWN_MODEL_PRICE = { input: 10, output: 50 }
 
 // The most tokens one image can use on these models.
 const IMAGE_TOKENS = 1600
-// Text averages about 4 bytes a token; 3 leaves room for lists and numbers.
-const BYTES_PER_TOKEN = 3
+// Tokens Anthropic adds around the messages.
+const WRAPPER_TOKENS = 100
+
+// Waits before asking again when Anthropic is busy or down.
+const RETRY_WAITS_MS = [500, 1500]
 
 export class AiCapError extends Error {
   /** @param {'household'|'everyone'} scope  @param {string} resetsOn 'YYYY-MM-DD' */
@@ -68,19 +71,20 @@ function priceOf(model) {
   return UNKNOWN_MODEL_PRICE
 }
 
-function textTokens(value) {
-  const text = typeof value === 'string' ? value : JSON.stringify(value ?? '')
-  return Math.ceil(Buffer.byteLength(text) / BYTES_PER_TOKEN)
+// A token is at least one byte, so the byte count is the most tokens a text can
+// be. Usually it's nearer a quarter of that; the tab is corrected afterwards.
+function maxTextTokens(value) {
+  return Buffer.byteLength(typeof value === 'string' ? value : JSON.stringify(value ?? ''))
 }
 
 /** The most a messages.create call could cost, before making it. */
 export function maxCostMicros(params) {
   const price = priceOf(params.model)
-  let input = params.system ? textTokens(params.system) : 0
+  let input = WRAPPER_TOKENS + (params.system ? maxTextTokens(params.system) : 0)
   for (const message of params.messages) {
     const blocks = Array.isArray(message.content) ? message.content : [message.content]
     for (const block of blocks) {
-      input += block?.type === 'image' ? IMAGE_TOKENS : textTokens(block?.text ?? block)
+      input += block?.type === 'image' ? IMAGE_TOKENS : maxTextTokens(block?.text ?? block)
     }
   }
   return Math.ceil(input * price.input + params.max_tokens * price.output)
@@ -93,6 +97,23 @@ export function realCostMicros(model, usage) {
     + (usage.cache_creation_input_tokens ?? 0) * 1.25
     + (usage.cache_read_input_tokens ?? 0) * 0.1
   return Math.ceil(input * price.input + (usage.output_tokens ?? 0) * price.output)
+}
+
+/**
+ * One call, tried again only when Anthropic answered that it's busy or down
+ * (not billed). The SDK's own retries are off: they also repeat a call whose
+ * connection dropped, which may have been billed, and we'd record only one.
+ */
+async function callAnthropic(anthropic, params) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await anthropic.messages.create(params, { maxRetries: 0 })
+    } catch (err) {
+      const busy = err?.status === 429 || err?.status >= 500
+      if (!busy || attempt >= RETRY_WAITS_MS.length) throw err
+      await new Promise((resolve) => setTimeout(resolve, RETRY_WAITS_MS[attempt]))
+    }
+  }
 }
 
 export function createAiMeter({ supabase, endpoint }) {
@@ -139,7 +160,7 @@ export function createAiMeter({ supabase, endpoint }) {
           const tab = await reserve(req.user?.id, reserved)
           let msg
           try {
-            msg = await anthropic.messages.create(params)
+            msg = await callAnthropic(anthropic, params)
           } catch (err) {
             // Anthropic answered with an error: not billed, so take it off.
             // No answer at all (a dropped connection) may have been billed.

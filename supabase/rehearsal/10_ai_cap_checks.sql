@@ -96,6 +96,8 @@ checks(ord, scenario, expected, actual) AS (
          pg_temp.rr_try('service_role', '{}', pg_temp.ask('11111111-2222-4333-8444-555555555555', 45000))
   UNION ALL SELECT 14, 'a negative cost is an error', 'error: ai_budget_reserve: cost and caps are required, and cost cannot be negative',
          pg_temp.rr_try('service_role', '{}', pg_temp.ask((SELECT uid FROM guest), -1))
+  UNION ALL SELECT 15, 'last month''s $20 doesn''t count toward the shared limit', 'yes',
+         pg_temp.rr_try('service_role', ARRAY[pg_temp.spent((SELECT hid FROM other), 20000000, 1)], pg_temp.ask((SELECT uid FROM guest), 45000))
   UNION ALL SELECT 20, 'signed-in person can''t read the tab', 'denied',
          pg_temp.rr_try('authenticated', '{}', 'SELECT count(*) FROM public.ai_usage')
   UNION ALL SELECT 21, 'signed-in person can''t exempt themselves', 'denied',

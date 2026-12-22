@@ -16,7 +16,7 @@ import { createNormalizeMealNameHandler } from '../../../api/_lib/normalizeMealN
 
 const SONNET = 'claude-sonnet-4-6'
 const PARAMS = { model: SONNET, max_tokens: 1000, messages: [{ role: 'user', content: 'x'.repeat(3000) }] }
-const RESERVED = 1000 * 3 + 1000 * 15 // 3000 bytes / 3 = 1000 tokens in, 1000 out
+const RESERVED = (100 + 3000) * 3 + 1000 * 15 // 100 of wrapping + 3000 bytes in, 1000 tokens out
 const REQ = { user: { id: 'u1' } }
 const TAB = { allowed: true, household_id: 'hh-1', month: '2026-12-01' }
 
@@ -50,7 +50,12 @@ describe('what a call costs', () => {
     expect(maxCostMicros({
       model: SONNET, max_tokens: 100, system: 'y'.repeat(30),
       messages: [{ role: 'user', content: [image, { type: 'text', text: 'x'.repeat(30) }] }],
-    })).toBe((10 + 1600 + 10) * 3 + 100 * 15)
+    })).toBe((100 + 30 + 1600 + 30) * 3 + 100 * 15)
+  })
+  it('the most it could cost: text that packs a token into every byte is still covered', () => {
+    const emoji = '🥑'.repeat(500) // 4 bytes each
+    const cost = maxCostMicros({ model: SONNET, max_tokens: 0, messages: [{ role: 'user', content: emoji }] })
+    expect(cost).toBeGreaterThanOrEqual(realCostMicros(SONNET, { input_tokens: 2000, output_tokens: 0 }))
   })
   it('a model with no price is charged as an expensive one, not as free', () => {
     expect(realCostMicros('claude-new', { input_tokens: 1000, output_tokens: 1000 })).toBe(60_000)
@@ -93,15 +98,35 @@ describe('the tab', () => {
 
   it('Anthropic answers with an error: it isn\'t billed, so it comes off the tab', async () => {
     const supabase = makeSupabase()
-    const anthropic = { messages: { create: vi.fn().mockRejectedValue(Object.assign(new Error('overloaded'), { status: 529 })) } }
-    await expect(createAiMeter({ supabase, endpoint: 'x' })(anthropic, REQ).messages.create(PARAMS)).rejects.toThrow('overloaded')
+    const anthropic = { messages: { create: vi.fn().mockRejectedValue(Object.assign(new Error('bad request'), { status: 400 })) } }
+    await expect(createAiMeter({ supabase, endpoint: 'x' })(anthropic, REQ).messages.create(PARAMS)).rejects.toThrow('bad request')
+    expect(anthropic.messages.create).toHaveBeenCalledOnce()
     expect(settled(supabase)[0].p_delta_micros).toBe(-RESERVED)
+  })
+
+  it('Anthropic is busy: asks again, on one reservation', async () => {
+    vi.useFakeTimers()
+    try {
+      const supabase = makeSupabase()
+      const anthropic = makeAnthropic()
+      anthropic.messages.create.mockRejectedValueOnce(Object.assign(new Error('overloaded'), { status: 529 }))
+      const call = createAiMeter({ supabase, endpoint: 'x' })(anthropic, REQ).messages.create(PARAMS)
+      await vi.runAllTimersAsync()
+      await expect(call).resolves.toBeTruthy()
+      expect(anthropic.messages.create).toHaveBeenCalledTimes(2)
+      expect(supabase.rpc.mock.calls.filter(([n]) => n === 'ai_budget_reserve')).toHaveLength(1)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('the connection drops: it may have been billed, so it stays on the tab', async () => {
     const supabase = makeSupabase()
     const anthropic = { messages: { create: vi.fn().mockRejectedValue(new Error('socket hang up')) } }
     await expect(createAiMeter({ supabase, endpoint: 'x' })(anthropic, REQ).messages.create(PARAMS)).rejects.toThrow('socket')
+    // Never repeated, by us or by the SDK: each try could be billed.
+    expect(anthropic.messages.create).toHaveBeenCalledOnce()
+    expect(anthropic.messages.create).toHaveBeenCalledWith(PARAMS, { maxRetries: 0 })
     expect(settled(supabase)).toEqual([])
   })
 
