@@ -89,6 +89,15 @@ Her test of Confirm the week: amounts like "1.125 lbs shrimp" weren't store unit
   - Shape (original plan, superseded by the build note above): on "Add link", the server tries the page's Recipe block; if it finds one, save its list + servings marked "From the recipe page" (same rules as screenshots: never replaced by an estimate). Blocked / no block → say so in one quiet line and point to "Add screenshots". No AI call on the happy path.
   - **Done when:** a link to a page with a Recipe block saves its exact list + servings, marked; a blocked or block-less page shows the screenshots fallback and saves nothing; Vitest covers both with mocked fetches; on prod, one of her 8 readable links is read from Vercel (or Vercel is shown to be blocked, and the item is dropped).
 
+## 🌿 Forage: add recipes as you find them (PRD-009)
+
+_Spec: [`docs/prds/PRD-009-forage-add-recipes.md`](docs/prds/PRD-009-forage-add-recipes.md). Build plan: [`docs/prompts/prd-009-forage-build-plan.md`](docs/prompts/prd-009-forage-build-plan.md). "Forage" is a working name. No migration in either phase._
+
+- [ ] **Phase 1 · History comes from the plan** — P1. Past planned dinners count as eaten for suggestions and "Last cooked". Effort: S.
+  - **Done when:** PRD-009 criteria 1.1–1.5 each have a passing test.
+- [ ] **Phase 2 · Forage replaces Log** — P1, after phase 1. Add a recipe from screenshots, her own words, a link or a photo; check it; plan it. The app opens on the Prep Table. Effort: L (split if it passes one session).
+  - **Done when:** PRD-009 criteria 2.1–2.7 each have a passing test, and Sara has done 2.8 on her phone.
+
 ## 🍝 Meal shapes (recipe + add-ons) — from her feedback, 2026-11-05
 
 Her planned meals come in three shapes: a whole recipe, a set of simple parts, or a recipe plus an add-on ("Penne alla Vodka + shrimp"). Decided: keep it subtle. A planned meal stays a name plus an optional link to one recipe; add-ons are plain text on the planned meal, never cookbook entries, no component records, no meal-builder screen.
