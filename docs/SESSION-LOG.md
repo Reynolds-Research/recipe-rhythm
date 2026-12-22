@@ -8,11 +8,11 @@ start clean: **Done** (with PR numbers) · **Verified** (what was checked, how) 
 
 ## 2026-12-22 — Forage: the tab itself (PRD-009 phase 2)
 
-**Done:** Forage replaces Log: add a recipe from screenshots, her own words, a link or a photo of a page, check it, save it, pick a night. The app opens on the Prep Table. PR #PRNUM, branch `claude/project-thread-wcgunu`. No migration. Also closes R1.3, P1-1 and P1-3 in TASKS.
+**Done:** Forage replaces Log: add a recipe from screenshots, her own words, a link or a photo of a page, check it, save it, pick a night. The app opens on the Prep Table. PR #260, branch `claude/project-thread-wcgunu`. No migration. Also closes R1.3, P1-1 and P1-3 in TASKS.
 
 **Verified:** Vitest 1129/1129, ESLint, `lint:ds`, build, Playwright: the new add-a-recipe flow passes at phone size (AI answers faked). 7 other Playwright tests fail, the same 7 as on `main` (task added). Not yet tried with the real AI.
 
-**Open / owed:** Matt merges #PRNUM; real inputs (an NYT screenshot, an Instagram screenshot and link, a spoken recipe) and the mic from the home-screen app; Sara adds two recipes on her phone (criterion 2.8).
+**Open / owed:** Matt merges #260; real inputs (an NYT screenshot, an Instagram screenshot and link, a spoken recipe) and the mic from the home-screen app; Sara adds two recipes on her phone (criterion 2.8).
 
 **Next:** Sara's phone check, then PRD-008 4b.
 
