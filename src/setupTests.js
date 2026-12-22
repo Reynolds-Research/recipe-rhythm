@@ -30,6 +30,7 @@ vi.mock('react-modal-sheet', () => {
   Sheet.Header = () => React.createElement('div', { 'data-testid': 'mock-sheet-header' });
   Sheet.Content = ({ children }) => React.createElement('div', { 'data-testid': 'mock-sheet-content' }, children);
   Sheet.Backdrop = ({ onClick }) => React.createElement('div', { 'data-testid': 'mock-sheet-backdrop', onClick });
+  Sheet.useContext = () => ({ y: 0 }); // how far the sheet is slid down
   return { Sheet };
 });
 

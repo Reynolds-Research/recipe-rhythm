@@ -6,6 +6,18 @@ start clean: **Done** (with PR numbers) · **Verified** (what was checked, how) 
 
 ---
 
+## 2026-12-22 — Send to Whole Foods
+
+**Done:** hand test of Amazon's ingredient page (Matt's browser: 14 of 15 lines landed in a Whole Foods cart), mockup, then built option A: `src/lib/amazonHandoff.js` (translator), `WholeFoodsBar.jsx`, pinned under the list in `GrocerySheet.jsx`. PRD-003 non-goal 5 changed for this one store, per Matt. Branch `claude/project-thread-0ono6q`.
+
+**Verified:** Vitest, ESLint, `lint:ds`, build; new `e2e/whole-foods-handoff.spec.js` (390 px, fake Amazon) shows the bar in view and the form posted.
+
+**Open / owed:** one real list from Sara's phone (Amazon sign-in there and the home-screen app are untested). `e2e/handoff-two-accounts.spec.js` fails 3/3: the fake database has no `week_changes` table (since #255); not touched here.
+
+**Next:** after her phone try, tick "Send to Whole Foods"; then the two-phone week for "Who's ready".
+
+---
+
 ## 2026-12-05 — Who's ready (partner ready indicator, design A)
 
 **Done:** built design A (decided 2026-11-29, never started): migration `20261205000001` (`week_ready`, `week_changes`, Realtime), `src/lib/weekReady.js`, `ReadyCard.jsx`, Confirm's "Waiting on Matt" / "Confirm anyway", the change note and the after-Confirm banner wording, live reloads. PRD-008 non-goal 4 (no live sync) changed per Matt. Branch `claude/project-thread-eo3cjc`.

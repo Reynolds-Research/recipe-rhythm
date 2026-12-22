@@ -41,7 +41,7 @@ The user-visible goal: once a plan is served, generating a real grocery list sho
 2. **Full pantry tracking with quantities.** Lite mode only — a simple "always have these, skip them" list. Real pantry tracking is P2.
 3. **Real-time multi-user editing of the grocery list.** Spouse view is read-only in v1; collaborative editing is P2 (and depends on partner-collab ADR).
 4. **Cost estimation / store-price lookups.** Out of scope.
-5. **Store API integrations** (Instacart, AnyList, Mealime export). Out of scope.
+5. **Store API integrations** (Instacart, AnyList, Mealime export). Out of scope. _Changed by Matt 2026-12-22 for one store: "Send to Whole Foods" is in scope, see P2.5._
 6. **Subset-of-plan generation** ("just Tuesday and Wednesday's groceries"). Out of scope per intake — list mirrors the active period.
 7. **Carry-over of unbought items into the next period's list.** Out of scope per intake. Items are list-scoped; ending a period archives the list as-is.
 
@@ -116,6 +116,7 @@ The user-visible goal: once a plan is served, generating a real grocery list sho
 - **P2.3 Real-time spouse collaboration.** Spouse's checkmarks sync live to Planner via Supabase Realtime. Depends on partner-collab ADR.
 - **P2.4 Cost estimation / receipt scanning / store-price lookup.** Adjacent territory; deserves its own ADR if pursued.
 - **P2.5 Store integrations** (Instacart export, AnyList sync). External APIs; out of scope for the foreseeable future.
+  - **P2.5a Send to Whole Foods** (in scope, decided by Matt 2026-12-22; tested by hand first, then a mockup). A button that stays in view at the bottom of the Prep Table's grocery sheet hands the list to Amazon's ingredient page, which fills a Whole Foods cart in her own signed-in browser. No AI, no browser agent, no stored login, no database change; she reviews and orders on Amazon. Sends what's on the list plus "Added by you"; leaves out "Assumed you have". Known limits: the page has no current public documentation, so it can change without notice; the app can't see which items Amazon didn't find.
 - **P2.6 Recipe-share + Plan-share use the same token pattern** introduced by P0.9. Once proven, refactor into a generic `share_tokens` table or polymorphic pattern.
 
 ## 7. Data Model Changes Summary

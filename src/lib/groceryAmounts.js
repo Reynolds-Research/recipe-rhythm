@@ -148,7 +148,7 @@ const UNIT_WORDS = {
 const VULGAR = { '½': 1 / 2, '¼': 1 / 4, '¾': 3 / 4, '⅓': 1 / 3, '⅔': 2 / 3, '⅛': 1 / 8, '⅜': 3 / 8, '⅝': 5 / 8, '⅞': 7 / 8 }
 
 /** "1½", "1 1/2", "½", "3/4", "1.5", "2" at the start of a part → [value, rest]. */
-function leadingNumber(text) {
+export function leadingNumber(text) {
   const m = text.match(/^(\d+(?:\.\d+)?)?\s*([½¼¾⅓⅔⅛⅜⅝⅞])?(?:\s*(\d+)\/(\d+))?(?=\s|$)/)
   if (!m || (!m[1] && !m[2] && !m[3])) return null
   let n = m[1] ? Number(m[1]) : 0

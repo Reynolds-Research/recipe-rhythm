@@ -152,6 +152,7 @@ Nav simplification work that doesn't belong to any one PRD.
 
 ### In progress / pending
 
+- [ ] **P2.5a Send to Whole Foods** (built 2026-12-22, branch `claude/project-thread-0ono6q`, PR pending): button at the bottom of the grocery sheet, `src/lib/amazonHandoff.js` + `WholeFoodsBar.jsx`. No database or API change. Moves to Shipped once Sara has sent a real list from her phone.
 - [ ] All P1 polish (auto-regenerate prompt, individual-item edit, plain-text export, custom section order, source-recipe captions, staple override)
 
 > ⚠️ **Verification needed:** the "Bite C-1" naming in commit `af9479d` implies more bites are coming for Phase 1. Check whether P0.6 / P0.8 are fully shipped or partial before relying on this status.
