@@ -234,6 +234,31 @@ describe('Check', () => {
     expect(vault.addRecipe.mock.calls[0][0].name).toBe('Gnochi')
   })
 
+  it('…and taking the suggestion saves that name', async () => {
+    normalizeMealName.mockResolvedValue({ corrected: 'Gnocchi', hasChanges: true })
+    show()
+    await toCheck()
+    await user.type(screen.getByLabelText('Name'), 'x')
+    await user.click(button('Save to Cookbook'))
+    await user.click(await screen.findByRole('button', { name: 'Use suggestion' }))
+    expect(vault.addRecipe).toHaveBeenCalledTimes(1)
+    expect(vault.addRecipe.mock.calls[0][0].name).toBe('Gnocchi')
+  })
+
+  it('a photo of the dish is saved with it; tapping the prep time again clears it', async () => {
+    URL.createObjectURL = vi.fn(() => 'blob:dish')
+    URL.revokeObjectURL = vi.fn()
+    show()
+    await toCheck()
+    await user.click(button('Edit details'))
+    await user.click(button('15–30 min'))
+    const dish = file('dish.png')
+    await user.upload(screen.getByLabelText('Upload recipe image'), dish)
+    expect(screen.getByAltText('The dish')).toHaveAttribute('src', 'blob:dish')
+    await user.click(button('Save to Cookbook'))
+    expect(vault.addRecipe.mock.calls[0][0]).toMatchObject({ imageFile: dish, prepTimeMinutes: null })
+  })
+
   it('details: a tag, prep time and a custom tag; prep time has no custom', async () => {
     show()
     await toCheck()
@@ -300,6 +325,22 @@ describe('Check', () => {
     await act(async () => finish(result()))
     show()
     expect(screen.getByLabelText('Name')).toHaveValue('Skillet Gnocchi')
+  })
+
+  it('…but never replaces a recipe she started since', async () => {
+    let finish
+    readIngredients.mockImplementationOnce(() => new Promise((r) => { finish = r }))
+    const first = show()
+    await shots()
+    await vi.waitFor(() => expect(finish).toBeTypeOf('function'))
+    first.unmount()
+    readIngredients.mockResolvedValue(result({ components: { name: 'Turkey Chili' } }))
+    const second = show()
+    await toCheck()
+    await act(async () => finish(result()))
+    second.unmount()
+    show()
+    expect(screen.getByLabelText('Name')).toHaveValue('Turkey Chili')
   })
 })
 

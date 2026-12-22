@@ -56,7 +56,7 @@ describe('draftFromLink', () => {
   it('reads the page: the real list, with its link', async () => {
     const r = read({ source: 'page', page: { read: true, kind: 'recipe' } })
     const out = await draftFromLink('broccyourbody.com/x', { read: r })
-    expect(r).toHaveBeenCalledWith({ url: 'https://broccyourbody.com/x', readPage: true })
+    expect(r).toHaveBeenCalledWith({ url: 'https://broccyourbody.com/x', readPage: true, onPage: expect.any(Function) })
     expect(out.draft).toMatchObject({ name: 'Skillet Gnocchi', recipeUrl: 'https://broccyourbody.com/x' })
     expect(out.draft.ingredients.ingredients_source).toBe('page')
     expect(out.message).toBeNull()
@@ -67,6 +67,11 @@ describe('draftFromLink', () => {
     expect(out.ok).toBe(true)
     expect(out.draft).toEqual({ ...EMPTY_DRAFT, recipeUrl: 'https://www.instagram.com/p/1' })
     expect(out.message).toBe('This site doesn’t let apps read its recipes. Add screenshots for the exact amounts.')
+  })
+
+  it('a site that refuses and no list at all: still says the site refused', async () => {
+    const refused = async ({ onPage }) => { onPage({ read: false, reason: 'blocked' }); return null }
+    expect((await draftFromLink('https://a.com', { read: refused })).message).toMatch(/^This site doesn’t let apps read/)
   })
 
   it('the reader is down: keeps the link and says so', async () => {

@@ -284,16 +284,17 @@ export function useVault(userId) {
     if (noList || guessWithLink) {
       // Saved instantly; the ingredient list is filled in the background
       // (decided 2026-11-05: logging stays fast) — from the recipe page when
-      // it has a link (2026-11-06), else estimated. A guess from the form is
-      // only replaced by the page, never by another guess. If it fails, the
-      // recipe just shows what it has and the grocery list names it.
+      // it has a link (2026-11-06), else estimated. With a link, only the page
+      // counts: a site that refused never gets an invented list (PRD-009), and
+      // a guess isn't swapped for another guess. If it fails, the recipe just
+      // shows what it has and the grocery list names it.
       fillRecipeIngredients(supabase, userId, {
         id, name: finalName, recipe_url: recipeUrl?.trim() || '',
         proteins, cooking_method: cookingMethod, main_carb: mainCarb, dietary_tags: dietaryTags,
         dairy_components: dairyComponents, vegetables, fruits, prep_time_minutes: prepTimeMinutes,
         ingredients_classified: ingredientsClassified ?? null,
         ingredients_source: ingredients?.ingredients_source ?? null,
-      }, { pageOnly: !noList })
+      }, { pageOnly: Boolean(recipeUrl?.trim()) })
         .then((fields) => (fields ? fetchRecipes() : null))
         .catch((err) => console.warn('[Vault] background ingredient fill failed:', err?.message || err))
     }

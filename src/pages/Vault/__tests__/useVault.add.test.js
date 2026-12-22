@@ -29,6 +29,7 @@ vi.mock('../../../lib/vaultOptions', () => ({
 }))
 
 import { useVault } from '../useVault'
+import { fillRecipeIngredients } from '../../../lib/recipeIngredients'
 import { EMPTY_DRAFT } from '../../../lib/recipeDraft'
 
 const add = async (draft) => {
@@ -42,6 +43,7 @@ const add = async (draft) => {
 
 beforeEach(() => {
   db.existing = []
+  fillRecipeIngredients.mockClear()
   db.insert.mockReset().mockResolvedValue({ error: null })
 })
 
@@ -49,6 +51,16 @@ describe('addRecipe result', () => {
   it('saved: the new recipe’s id and name', async () => {
     const out = await add({ name: ' Tacos ' })
     expect(out).toEqual({ ok: true, id: db.insert.mock.calls[0][0].id, name: 'Tacos' })
+  })
+
+  it('a link that couldn’t be read never gets an invented list; the page is tried once more', async () => {
+    await add({ name: 'Tacos', recipeUrl: 'https://www.instagram.com/p/1' })
+    expect(fillRecipeIngredients.mock.calls[0][3]).toEqual({ pageOnly: true })
+  })
+
+  it('no link and no list: an estimate is filled in after the save', async () => {
+    await add({ name: 'Tacos' })
+    expect(fillRecipeIngredients.mock.calls[0][3]).toEqual({ pageOnly: false })
   })
 
   it('already there: the existing recipe’s id, and nothing saved; removed recipes don’t count', async () => {

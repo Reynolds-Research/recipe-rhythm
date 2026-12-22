@@ -56,10 +56,13 @@ export default function AddRecipe({ userId, onOpenRecipe }) {
 
   const read = async (makeDraft) => {
     const seq = ++readSeq.current
+    const before = JSON.stringify(loadDraft(userId))
     setReading(true)
     setError(null)
     const result = await makeDraft()
     if (seq !== readSeq.current) return
+    // She left while it read, and has started another recipe since: keep that one.
+    if (JSON.stringify(loadDraft(userId)) !== before) return
     setReading(false)
     if (!result.ok) {
       setError(result.message)

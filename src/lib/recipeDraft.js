@@ -81,13 +81,14 @@ export async function draftFromLink(rawUrl, { read = readIngredients } = {}) {
   if (!url) return { ok: false, message: 'Paste the recipe’s link first.' }
   const base = { ...EMPTY_DRAFT, recipeUrl: url }
   let result = null
+  let page = null
   try {
-    result = await read({ url, readPage: true })
+    result = await read({ url, readPage: true, onPage: (p) => { page = p } })
   } catch (err) {
     console.error('[recipeDraft] link failed:', err?.message || err)
   }
   if (result?.source === 'page') return { ok: true, draft: fill(base, result), message: null }
-  return { ok: true, draft: base, message: linkMessage({ ok: false, reason: result?.page?.reason }).message }
+  return { ok: true, draft: base, message: linkMessage({ ok: false, reason: (page ?? result?.page)?.reason }).message }
 }
 
 const plain = (s) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
