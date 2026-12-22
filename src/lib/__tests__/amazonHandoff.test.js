@@ -38,8 +38,35 @@ describe('toAmazonLine: a grocery line in the shape Amazon reads', () => {
     expect(sent('paper towels', quantity)).toEqual(['paper towels', 1, 'count'])
   })
 
-  it('adds up an amount written with "+"', () => {
-    expect(sent('shrimp', '1 lb + 8 oz')).toEqual(['shrimp', 1.5, 'pounds'])
+  it.each([['500 g'], ['8 slices'], ['4 tsp'], ['2 tbsp'], ['3 sprigs']])(
+    'asks for one, not a pile, when %s is a kitchen measure rather than something she buys by number',
+    (quantity) => {
+      expect(sent('butter', quantity)).toEqual(['butter', 1, 'count'])
+    },
+  )
+
+  it.each([
+    ['1 lb + 8 oz', 1.5, 'pounds'],
+    ['1 can + 1 can', 2, 'can'],
+  ])('adds up %s', (quantity, amount, unit) => {
+    expect(sent('food', quantity)).toEqual(['food', amount, unit])
+  })
+
+  it.each([
+    ['28 oz can', 1, 'can'],
+    ['12 oz package', 1, 'package'],
+  ])('%s is one pack of that size', (quantity, amount, unit) => {
+    expect(sent('food', quantity)).toEqual(['food', amount, unit])
+  })
+
+  it.each([
+    ['12oz', 12, 'ounces'],
+    ['1½lb', 1.5, 'pounds'],
+    ['about 2 lbs', 2, 'pounds'],
+    ['2-3 lbs', 3, 'pounds'],
+    ['1 to 2 lb', 2, 'pounds'],
+  ])('reads %s, buying the larger end of a range', (quantity, amount, unit) => {
+    expect(sent('food', quantity)).toEqual(['food', amount, unit])
   })
 
   it.each([

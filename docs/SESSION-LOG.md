@@ -10,7 +10,7 @@ start clean: **Done** (with PR numbers) · **Verified** (what was checked, how) 
 
 **Done:** hand test of Amazon's ingredient page (Matt's browser: 14 of 15 lines landed in a Whole Foods cart), mockup, then built option A: `src/lib/amazonHandoff.js` (translator), `WholeFoodsBar.jsx`, pinned under the list in `GrocerySheet.jsx`. PRD-003 non-goal 5 changed for this one store, per Matt. Branch `claude/project-thread-0ono6q`.
 
-**Verified:** Vitest, ESLint, `lint:ds`, build; new `e2e/whole-foods-handoff.spec.js` (390 px, fake Amazon) shows the bar in view and the form posted.
+**Verified:** Vitest, ESLint, `lint:ds`, build; new `e2e/whole-foods-handoff.spec.js` (390 px, fake Amazon) shows the bar in view and the form posted. Independent reviewer PASS; its amount findings ("500 g" sent as 500 items, "28 oz can", "2-3 lbs") then fixed with tests.
 
 **Open / owed:** one real list from Sara's phone (Amazon sign-in there and the home-screen app are untested). `e2e/handoff-two-accounts.spec.js` fails 3/3: the fake database has no `week_changes` table (since #255); not touched here.
 

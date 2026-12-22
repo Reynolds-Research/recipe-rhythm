@@ -36,15 +36,36 @@ for (const unit of [
   AMAZON_UNITS[`${unit}s`] ??= unit
 }
 
-/** "1½ lb" → { amount: 1.5, unit: 'pounds' }. No readable amount → one of it. */
-function toAmazonAmount(quantity) {
-  // "1 bag (5 oz)": the size in brackets describes the bag; she buys 1 bag.
-  const text = String(addUpAmount(quantity) ?? '').replace(/\([^)]*\)/g, ' ').trim()
-  const [number, rest] = leadingNumber(text) ?? [0, '']
-  if (!(number > 0)) return { unit: 'count', amount: 1 }
+/** Kitchen measures she can't buy by number: "8 slices" of bread is one bread, not eight. */
+const KITCHEN_MEASURES = /^(g|grams?|kg|ml|l|tsps?|teaspoons?|tbsps?|tablespoons?|slices?|sprigs?|pinch|dash)$/
+
+const ONE = { unit: 'count', amount: 1 }
+
+/** One amount, no "+": "1½ lb" → { amount: 1.5, unit: 'pounds' }. No readable amount → one of it. */
+function readAmount(text) {
+  const plain = text
+    .replace(/\([^)]*\)/g, ' ')                      // "1 bag (5 oz)": she buys 1 bag
+    .replace(/^\s*(about|approx\.?|~)\s*/i, '')
+    .replace(/^\s*[\d.½¼¾⅓⅔⅛]+\s*(-|–|to)\s*(?=[\d½¼¾⅓⅔⅛])/i, '') // "2-3 lbs" → "3 lbs"
+    .replace(/([\d½¼¾⅓⅔⅛])(?=[a-z])/i, '$1 ')        // "12oz" → "12 oz"
+    .trim()
+  const [number, rest] = leadingNumber(plain) ?? [0, '']
+  if (!(number > 0)) return ONE
   const words = rest.toLowerCase().split(/[^a-z]+/)
-  const unit = words.map((w) => AMAZON_UNITS[w]).find(Boolean) ?? 'count'
-  return { unit, amount: Math.round(number * 100) / 100 }
+  if (words.some((w) => KITCHEN_MEASURES.test(w))) return ONE
+  const units = words.map((w) => AMAZON_UNITS[w]).filter(Boolean)
+  const isWeight = (u) => u === 'pounds' || u === 'ounces'
+  const pack = units.find((u) => !isWeight(u))
+  if (pack && isWeight(units[0])) return { unit: pack, amount: 1 } // "28 oz can" → 1 can
+  return { unit: units[0] ?? 'count', amount: number }
+}
+
+/** What to buy → { unit, amount }, adding up "1 can + 1 can" when the units match. */
+function toAmazonAmount(quantity) {
+  const parts = String(addUpAmount(quantity) ?? '').split('+').map(readAmount)
+  const { unit } = parts[0]
+  const amount = parts.filter((p) => p.unit === unit).reduce((sum, p) => sum + p.amount, 0)
+  return { unit, amount: Math.round(amount * 100) / 100 }
 }
 
 /**
