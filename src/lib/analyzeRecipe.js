@@ -2,7 +2,7 @@
  * analyzeRecipe
  * Calls the server-side proxy (/api/analyze-recipe) which holds the
  * Anthropic key and returns parsed component metadata for a recipe.
- * Used by both Vault (manual add) and LogMode (save-to-vault flow).
+ * Used wherever a recipe is added or its ingredients are read again.
  */
 import { apiFetch } from './apiClient.js'
 
@@ -21,6 +21,8 @@ export async function analyzeRecipe(arg) {
   // Read the real recipe from `url` on the server (2026-11-06). The result's
   // `page` says what happened: { read: true, kind } or { read: false, reason }.
   let readPage = false
+  // What she says goes in the dish, in her own words (PRD-009).
+  let description = ''
 
   if (typeof arg === 'string') {
     name = arg
@@ -32,12 +34,14 @@ export async function analyzeRecipe(arg) {
     userChips = arg.userChips
     images = arg.images
     readPage = arg.readPage === true
+    description = arg.description || ''
   }
 
   const body = { name, url, imageBase64, mediaType }
   if (userChips !== undefined) body.userChips = userChips
   if (Array.isArray(images) && images.length) body.images = images
   if (readPage && url) body.read_page = true
+  if (description) body.description = description
 
   let res
   try {

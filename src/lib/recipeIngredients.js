@@ -60,13 +60,14 @@ export function hasIngredientList(recipe) {
  * the API's fallback of 4 is not a fact about the recipe, so it isn't saved.
  */
 export async function readIngredients({
-  name = '', url = '', images = [], chips, analyze = analyzeRecipe, readPage = false,
+  name = '', url = '', images = [], chips, analyze = analyzeRecipe, readPage = false, description = '',
 } = {}) {
   if (images.length > MAX_SCREENSHOTS) throw new Error(`At most ${MAX_SCREENSHOTS} screenshots`)
   const arg = { name, url }
   if (images.length) arg.images = images
   if (chips) arg.userChips = chips
   if (readPage && url && !images.length) arg.readPage = true
+  if (description) arg.description = description
   const components = await analyze(arg)
   if (!components || !hasIngredientList(components)) return null
   return {

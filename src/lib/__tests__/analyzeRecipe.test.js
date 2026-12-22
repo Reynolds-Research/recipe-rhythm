@@ -41,4 +41,13 @@ describe('analyzeRecipe', () => {
     const result = await analyzeRecipe('Pizza')
     expect(result).toBeNull()
   })
+
+  it('sends her description only when there is one (PRD-009)', async () => {
+    globalThis.fetch.mockResolvedValue({ ok: true, json: async () => ({ components: {} }) })
+    await analyzeRecipe({ description: 'rice, a pound of thighs' })
+    await analyzeRecipe({ name: 'Tacos' })
+    const bodies = globalThis.fetch.mock.calls.map(([, o]) => JSON.parse(o.body))
+    expect(bodies[0].description).toBe('rice, a pound of thighs')
+    expect(bodies[1]).not.toHaveProperty('description')
+  })
 })

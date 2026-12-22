@@ -285,6 +285,7 @@ export const PICKER_VAULT_COUNT = 5
  * the latest enum values.
  *
  * Response schema for /api/analyze-recipe:
+ *   - name: string or null (PRD-009: fills in the name when she adds a recipe)
  *   - cuisine_type, flavor_profile, cooking_method, main_carb: string or null
  *   - proteins, dietary_tags, dairy_components, vegetables, fruits: arrays
  *   - prep_time_minutes: integer minutes or null when not estimable from
@@ -297,6 +298,7 @@ export const PICKER_VAULT_COUNT = 5
  */
 export function buildAnalyzeRecipePromptBlock() {
   return `{
+  "name": the dish's title as the recipe itself gives it, or a short plain title if it is only described; if a Recipe Name is given above, repeat it unchanged; null if you cannot tell what the dish is,
   "cuisine_type": one of [${CUISINE_OPTIONS.join(', ')}] or null,
   "flavor_profile": one of [${FLAVOR_OPTIONS.join(', ')}] or null,
   "proteins": array from [${PROTEIN_OPTIONS.join(', ')}],
