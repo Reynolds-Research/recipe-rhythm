@@ -1,17 +1,6 @@
 import { useState } from 'react'
 import { ExternalLink, Link as LinkIcon, Loader2, ScanText } from 'lucide-react'
-import { formatAmount } from '../../lib/groceryRecipes'
-import { cleanLink } from './recipeSourceHelpers'
-
-/** "olive oil — 2 tbsp", "garlic — 3, minced", "salt". */
-function line(i) {
-  const tail = [formatAmount(i.quantity, i.unit), typeof i.notes === 'string' ? i.notes.trim() : '']
-    .filter(Boolean).join(', ')
-  return tail ? `${i.name} — ${tail}` : i.name
-}
-
-/** "cooking.nytimes.com/…" style label for a saved link. */
-const shortLink = (url) => url.replace(/^https?:\/\/(www\.)?/, '')
+import { cleanLink, ingredientLine, shortLink } from './recipeSourceHelpers'
 
 const ACTION = 'inline-flex items-center gap-1.5 min-h-[44px] text-sm font-semibold text-brand-600 hover:text-brand-700 cursor-pointer'
 const QUIET = 'min-h-[44px] text-sm font-semibold text-gray-700 hover:text-gray-900 underline'
@@ -146,7 +135,7 @@ export default function RecipeSource({
         <div role="status" aria-label="Here’s what I read" className="mt-2 bg-cream-50 rounded-xl border border-cream-100 p-3 space-y-2">
           <p className="text-sm font-semibold text-gray-900">Here’s what I read{serves}</p>
           <ul className="text-sm text-gray-900 space-y-0.5 list-disc pl-5">
-            {justRead.map((i, n) => <li key={`${i.name}-${n}`}>{line(i)}</li>)}
+            {justRead.map((i, n) => <li key={`${i.name}-${n}`}>{ingredientLine(i)}</li>)}
           </ul>
           <div className="flex items-center justify-between">
             <span className="helper-text">Saved for your grocery list.</span>

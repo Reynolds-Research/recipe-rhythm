@@ -1,3 +1,15 @@
+import { formatAmount } from '../../lib/groceryRecipes'
+
+/** "olive oil — 2 tbsp", "garlic — 3, minced", "salt". */
+export function ingredientLine(i) {
+  const tail = [formatAmount(i.quantity, i.unit), typeof i.notes === 'string' ? i.notes.trim() : '']
+    .filter(Boolean).join(', ')
+  return tail ? `${i.name} — ${tail}` : i.name
+}
+
+/** "cooking.nytimes.com/…" style label for a saved link. */
+export const shortLink = (url) => url.replace(/^https?:\/\/(www\.)?/, '')
+
 /** A pasted link without a scheme gets https:// (so it opens). Empty = none. */
 export function cleanLink(raw) {
   const v = (raw ?? '').trim()
