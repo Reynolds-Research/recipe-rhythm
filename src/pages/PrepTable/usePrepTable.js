@@ -42,6 +42,7 @@ import {
   addMeal,
   loadDidntGetTo,
   loadMaybeList,
+  loadPlannedHistory,
   loadWeek,
   moveMeal,
   removeMeal,
@@ -114,10 +115,13 @@ const VAULT_COLUMNS =
   'vegetables, dairy_components, fruits, family_rating, prep_time_minutes, dietary_tags, notes, ' +
   'ingredients_source'
 
+/** How far back suggestions look: the meal log and past plans. */
+const HISTORY_DAYS = 90
+
 /** Cookbook, recent meal log and preferences: loaded once per visit. */
 async function loadKitchen(userId) {
   const householdId = await getHouseholdId(supabase, userId)
-  const since = addDays(formatLocalDate(), -90)
+  const since = addDays(formatLocalDate(), -HISTORY_DAYS)
   const [vaultRes, mealsRes, preferences] = await Promise.all([
     supabase.from('vault').select(VAULT_COLUMNS).eq('household_id', householdId)
       .is('deleted_at', null).order('name', { ascending: true }),
@@ -170,12 +174,19 @@ export function usePrepTable(userId, { today = formatLocalDate() } = {}) {
       console.warn('[PrepTable] change notes load failed; showing none', err?.message || err)
       return []
     }),
+    // Dinners planned before this week count as eaten, so ✨ avoids them
+    // (PRD-009). Loaded with the week, not once per visit, so a meal she
+    // moves or removes stops counting. The week's own meals are passed separately.
+    loadPlannedHistory(supabase, userId, { from: addDays(start, -HISTORY_DAYS), before: start }).catch((err) => {
+      console.warn('[PrepTable] past plans load failed; suggesting without them', err?.message || err)
+      return []
+    }),
   ]), [userId, today])
 
   /** Show a load's result, unless a newer load has started since. */
-  const applyLoad = useCallback((seq, start, [w, m, t, c, n, r, ch]) => {
+  const applyLoad = useCallback((seq, start, [w, m, t, c, n, r, ch, h]) => {
     if (seq !== loadSeq.current) return
-    setWeek({ ...w, weekStart: start, confirmation: c ?? null, nights: n ?? [], ready: r ?? [], changes: ch ?? [] })
+    setWeek({ ...w, weekStart: start, confirmation: c ?? null, nights: n ?? [], ready: r ?? [], changes: ch ?? [], history: h ?? [] })
     setMaybe(m)
     setTray(t)
     setError(null)
@@ -276,6 +287,7 @@ export function usePrepTable(userId, { today = formatLocalDate() } = {}) {
   // Belt and braces: only ever draw the week whose start matches the title.
   const current = week && week.weekStart === weekStart ? week : null
   const meals = useMemo(() => current?.meals ?? [], [current])
+  const history = useMemo(() => current?.history ?? [], [current])
   const mealDates = useMemo(() => meals.map((m) => m.planned_on), [meals])
   const dayArgs = useMemo(() => ({
     weekStart,
@@ -476,6 +488,7 @@ export function usePrepTable(userId, { today = formatLocalDate() } = {}) {
       vault: kitchen.vault,
       recentMeals: kitchen.recentMeals,
       weekMeals: meals,
+      history,
       preferences: kitchen.preferences,
       skipIds: [...skipped, ...taken],
     })
@@ -511,11 +524,12 @@ export function usePrepTable(userId, { today = formatLocalDate() } = {}) {
       vault: kitchen.vault,
       recentMeals: kitchen.recentMeals,
       weekMeals: meals,
+      history,
       preferences: kitchen.preferences,
       skipIds: [...skipped, ...taken],
     })
     if (Object.keys(picks).length) setProposals((p) => ({ ...p, ...picks }))
-  }, [toPick, kitchen, meals, proposals, skipped])
+  }, [toPick, kitchen, meals, history, proposals, skipped])
 
   // ---- Nights (phase 3) ---------------------------------------------------
   const other = otherMember(members, userId)
@@ -555,6 +569,7 @@ export function usePrepTable(userId, { today = formatLocalDate() } = {}) {
       vault: kitchen.vault,
       recentMeals: kitchen.recentMeals,
       weekMeals: meals,
+      history,
       preferences: kitchen.preferences,
       skipIds: [...skipped, ...taken, ...(current ? [current.id] : [])],
     })

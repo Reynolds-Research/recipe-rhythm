@@ -8,6 +8,7 @@ import userEvent from '@testing-library/user-event'
 vi.mock('../../../lib/plannedMeals', async (importOriginal) => ({
   keepsCookedTick: (await importOriginal()).keepsCookedTick,
   loadWeek: vi.fn(),
+  loadPlannedHistory: vi.fn(async () => []),
   loadMaybeList: vi.fn(),
   loadDidntGetTo: vi.fn(),
   saveWeekDays: vi.fn(),
@@ -228,6 +229,15 @@ describe('his phone: "Your night · Pick something"', () => {
     expect(await within(tue).findByText('Suggestion · not saved yet')).toBeInTheDocument()
     expect(within(tue).getByText('Turkey tacos')).toBeInTheDocument()
     expect(within(tue).queryByText('Chicken satay')).not.toBeInTheDocument()
+  })
+
+  it('his ready suggestion skips a dinner planned last week (PRD-009)', async () => {
+    // Turkey tacos is what he'd be offered otherwise (the test above).
+    pm.loadPlannedHistory.mockResolvedValueOnce([{ vault_id: 'v3', name: 'Turkey tacos', planned_on: '2026-10-29' }])
+    renderAs(MATT)
+    const tue = await screen.findByRole('region', { name: 'Tue Nov 3' })
+    expect(await within(tue).findByText('Suggestion · not saved yet')).toBeInTheDocument()
+    expect(within(tue).getByText('Chicken satay')).toBeInTheDocument()
   })
 
   it('✓ saves his pick on his night; the banner goes once it\'s filled', async () => {

@@ -9,6 +9,7 @@ vi.mock('../../../lib/plannedMeals', async (importOriginal) => ({
   // the tick rule is pure logic: use the real one
   keepsCookedTick: (await importOriginal()).keepsCookedTick,
   loadWeek: vi.fn(),
+  loadPlannedHistory: vi.fn(async () => []),
   loadMaybeList: vi.fn(),
   loadDidntGetTo: vi.fn(),
   saveWeekDays: vi.fn(),
@@ -99,6 +100,7 @@ beforeEach(() => {
   setWeek()
   pm.loadMaybeList.mockResolvedValue([])
   pm.loadDidntGetTo.mockResolvedValue([])
+  pm.loadPlannedHistory.mockResolvedValue([])
   for (const f of ['saveWeekDays', 'addMeal', 'moveMeal', 'removeMeal', 'setCooked', 'setAddOn']) pm[f].mockResolvedValue({})
   wg.loadConfirmation.mockResolvedValue(null)
   vi.spyOn(Math, 'random').mockReturnValue(0.5)
@@ -228,6 +230,50 @@ describe('✨ suggest — saved only on ✓ (D3)', () => {
     const back = await screen.findByRole('region', { name: 'Wed Nov 4' })
     expect(within(back).queryByText('Suggestion · not saved yet')).not.toBeInTheDocument()
     expect(within(back).getByRole('button', { name: '✨ suggest' })).toBeInTheDocument()
+  })
+
+  // PRD-009 phase 1: TODAY is Mon Nov 2; a recipe planned this week (not
+  // ticked, some of it still to come) isn't suggested again for next week.
+  it("next week's suggestions skip what this week already plans, until it's removed", async () => {
+    const thisWeek = [
+      { vault_id: 'v1', name: 'Green curry', planned_on: '2026-11-04' },
+      { vault_id: 'v2', name: 'Turkey tacos', planned_on: '2026-11-02' },
+    ]
+    pm.loadPlannedHistory.mockImplementation(async (_sb, _u, { before }) => (before === '2026-11-08' ? thisWeek : []))
+    renderPage()
+    await userEvent.click(await screen.findByRole('button', { name: /next week/i }))
+    await waitFor(() => expect(screen.getByTestId('week-title')).toHaveTextContent('Nov 8 – 14'))
+    expect(pm.loadPlannedHistory).toHaveBeenCalledWith(supabase, 'u1', { from: '2026-08-10', before: '2026-11-08' })
+
+    const wed = dayRow('Wed Nov 11')
+    await waitFor(() => expect(within(wed).getByRole('button', { name: '✨ suggest' })).toBeEnabled())
+    await userEvent.click(within(wed).getByRole('button', { name: '✨ suggest' }))
+    expect(await within(wed).findByText('Sheet-pan gnocchi')).toBeInTheDocument()
+
+    // The curry comes off this week: the next load no longer counts it.
+    thisWeek.shift()
+    await userEvent.click(screen.getByRole('button', { name: /previous week/i }))
+    await userEvent.click(await screen.findByRole('button', { name: /next week/i }))
+    const thu = await screen.findByRole('region', { name: 'Thu Nov 12' })
+    await waitFor(() => expect(within(thu).getByRole('button', { name: '✨ suggest' })).toBeEnabled())
+    await userEvent.click(within(thu).getByRole('button', { name: '✨ suggest' }))
+    expect(await within(thu).findByText('Green curry')).toBeInTheDocument()
+  })
+
+  it('"Suggest the empty days" skips dinners planned before this week', async () => {
+    pm.loadPlannedHistory.mockResolvedValue([{ vault_id: 'v1', name: 'Green curry', planned_on: '2026-10-29' }])
+    renderPage()
+    await userEvent.click(await screen.findByRole('button', { name: /Suggest the empty days/ }))
+    expect(await screen.findAllByText('Suggestion · not saved yet')).toHaveLength(2)
+    expect(screen.queryByRole('button', { name: 'Keep Green curry' })).not.toBeInTheDocument()
+  })
+
+  it('still loads the week when the history read fails', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    pm.loadPlannedHistory.mockRejectedValue(new Error('offline'))
+    renderPage()
+    expect(await screen.findByRole('region', { name: 'Wed Nov 4' })).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
   it('if saving ✓ fails, the suggestion stays so she can try again', async () => {
