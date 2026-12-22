@@ -204,8 +204,8 @@ app.post('/api/classify-ingredients', requireAuthMiddleware, makeRateLimitMiddle
 // Vercel mirror in api/grocery-list.js stay in lockstep.
 app.post('/api/grocery-list', requireAuthMiddleware, makeRateLimitMiddleware('grocery-list'), createGroceryListHandler({ anthropic }))
 
-// Spell-check + title-case a single meal/recipe name. Used by Vault add and
-// LogMode save to standardize names before they're persisted. Haiku 4.5 —
+// Spell-check + title-case a single meal/recipe name. Used by Forage
+// (src/pages/AddRecipe) to standardize names before they're persisted. Haiku 4.5 —
 // cheap, fast, and good enough for this kind of light correction. Validation
 // + prompt + cache logic live in api/_lib/normalizeMealNameHandler.js so
 // this route + the Vercel mirror in api/normalize-meal-name.js stay in

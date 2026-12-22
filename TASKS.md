@@ -93,9 +93,9 @@ Her test of Confirm the week: amounts like "1.125 lbs shrimp" weren't store unit
 
 _Spec: [`docs/prds/PRD-009-forage-add-recipes.md`](docs/prds/PRD-009-forage-add-recipes.md). Build plan: [`docs/prompts/prd-009-forage-build-plan.md`](docs/prompts/prd-009-forage-build-plan.md). No migration in either phase._
 
-- [ ] **Phase 1 · History comes from the plan** — P1. Past planned dinners count as eaten for suggestions and "Last cooked". Effort: S.
+- [x] ~~**Phase 1 · History comes from the plan**~~ ✅ _(2026-12-22, #259)_ — P1. Past planned dinners count as eaten for suggestions and "Last cooked". Effort: S.
   - **Done when:** PRD-009 criteria 1.1–1.5 each have a passing test.
-- [ ] **Phase 2 · Forage replaces Log** — P1, after phase 1. Add a recipe from screenshots, her own words, a link or a photo; check it; plan it. The app opens on the Prep Table. Effort: L (split if it passes one session).
+- [ ] **Phase 2 · Forage replaces Log** — P1, after phase 1. Add a recipe from screenshots, her own words, a link or a photo; check it; plan it. The app opens on the Prep Table. Effort: L. _(Built 2026-12-22, PR #PRNUM; criterion 2.8, Sara's phone check, still owed.)_
   - **Done when:** PRD-009 criteria 2.1–2.7 each have a passing test, and Sara has done 2.8 on her phone.
 
 ## 🍝 Meal shapes (recipe + add-ons) — from her feedback, 2026-11-05
@@ -147,7 +147,7 @@ _Found (prod, read-only, 2026-11-05): all three shapes already exist in her plan
   - **Progress 2026-11-06:** Matt reconnected the Vercel project to `Reynolds-Research/recipe-rhythm` (it had been linked to `reynolds-household-world`, whose push tried a production deploy into this project and failed). A push from the Linux PC built a preview with no manual step; `VITE_NEW_PREP_TABLE=true` set for Preview only. Still to see: the first merge to `main` deploying production.
   - _Still open from this item, not part of its Done when:_ Vercel lists the project under `mreynolds08-glitchs-projects` while CLAUDE.md names the team `Reynolds-Family-Projects` (the connector accepts both ids). Whether Claude-authored commits are still blocked is untested since the reconnect (pushes from the PC so far carry Matt's git identity).
   - **Found 2026-11-03:** the CLI shows the project under `mreynolds08-glitchs-projects/recipe-rhythm` (not the team in CLAUDE.md), and Vercel **blocks deploys whose commit author isn't on the project** — Claude-authored branch commits fail with "commit author doesn't have permission". Fix both together (connect the repo; allow or account for bot-authored commits on previews).
-- [ ] **Move Matt's email out of the public repo** — it's in the LogMode feedback `mailto:` (`src/pages/LogMode.jsx`) and `QA-EDGE-CASE-AUDIT-2026-06-02.md` (pre-existing, found during PRD-008 phase 1). Fix: a `VITE_FEEDBACK_EMAIL` env var (or a form), and redact the audit doc. Note: git history keeps it either way.
+- [ ] **Move Matt's email out of the public repo** — ~~the LogMode feedback `mailto:`~~ (gone with the Log screen, PRD-009 phase 2) and `QA-EDGE-CASE-AUDIT-2026-06-02.md` (pre-existing, found during PRD-008 phase 1). Fix: a `VITE_FEEDBACK_EMAIL` env var (or a form), and redact the audit doc. Note: git history keeps it either way.
   - **Done when:** `git grep` finds no real email address in the working tree.
 - [ ] **Supabase connector: split into preview (writable) + prod (read-only)** — the connector's approval pop-up never reaches Matt in Cowork (3 timeouts on 2026-10-31/11-01; Supabase documents this as a client not showing form elicitations). Fix: two custom connectors — preview `https://mcp.supabase.com/mcp?project_ref=<preview-ref>&skip_elicitations=apply_migration,execute_sql`, prod `https://mcp.supabase.com/mcp?project_ref=mbhgornybnedsloqzdhz&read_only=true` — so prod can't be changed by Claude by construction. Until then Matt applies migrations by hand. **Interim since 2026-11-01:** Claude runs preview SQL from Matt's PC via `~/rr-sql/run.mjs` and the gitignored `.env.preview` (refuses any non-preview URL). Also consider replacing the leftover `feat/api-auth-rate-limit` preview branch with one persistent `dev` branch.
   - **Done when:** Claude can apply a migration to preview without a pop-up, and a write attempt against prod is refused by the connector.
@@ -183,11 +183,11 @@ _Moved to the **🔴 P0 — ship first** section at the top of this file: P0-1 (
 
 ### P1
 
-- [ ] **P1-1 · Add-recipe form is ~5.7 screens tall with no bottom cancel** — ~90 optional chips across 8 sections between name and Save; only exit is the header ✕, which unmounts `RecipeForm` and silently destroys all draft state. Fix: bottom Save/Cancel pair; collapse chip sections behind an "Add details" disclosure; move Prep time + Notes above the chips. Effort: M (worth designing, not patching).
+- [x] ~~**P1-1 · Add-recipe form is ~5.7 screens tall with no bottom cancel**~~ — _closed 2026-12-22: Forage replaced the form (PRD-009 phase 2). Save and Back are at the bottom, tags sit behind "Edit details", and the draft is kept when she leaves, so there's nothing to ask about._ ~90 optional chips across 8 sections between name and Save; only exit is the header ✕, which unmounts `RecipeForm` and silently destroys all draft state. Fix: bottom Save/Cancel pair; collapse chip sections behind an "Add details" disclosure; move Prep time + Notes above the chips. Effort: M (worth designing, not patching).
   - **Done when:** the form has a bottom Save/Cancel pair, chip sections sit behind "Add details", and leaving with a draft asks first.
 - [ ] **P1-2 · Invented vocabulary at high-stakes moments** — "Your period has ended" banner (DB `planning_period` term; also an unfortunate collision given the app's stated primary user) and "Serve the plan" (`DayPicker.jsx:202`, means "commit & stop editing" — nearly the opposite of serving food). Fix: "Last week's plan is done — mark what you actually cooked"; reuse "Lock in" instead of "Serve." Copy-only.
   - **Done when:** neither "Your period has ended" nor "Serve the plan" appears in `src/`.
-- [ ] **P1-3 · Selects/inputs missing accessible names** — Cuisine + Flavor `<select>`s have no label (`RecipeForm.jsx:307-314`, axe `select-name` ×2 critical); the image-upload file input has none (axe `label` critical). Fix: `aria-label` on all three. Effort: XS.
+- [x] ~~**P1-3 · Selects/inputs missing accessible names**~~ — _closed 2026-12-22: all three are labelled in `RecipeDetailsFields.jsx` (PRD-009 phase 2)._ Cuisine + Flavor `<select>`s have no label (`RecipeForm.jsx:307-314`, axe `select-name` ×2 critical); the image-upload file input has none (axe `label` critical). Fix: `aria-label` on all three. Effort: XS.
   - **Done when:** axe reports no `select-name` or `label` violation on the recipe form.
 - [ ] **P1-4 · Star-rating tap targets are 22×22px** — half the 44px minimum, and 20 of them sit adjacent on the Cookbook screen, so a mis-tap silently sets the wrong rating (no undo). Also the 14×14 "View recipe" icon opens an external URL. Fix: 44px hit areas via padding/overlay, keep the glyph size. Effort: S.
   - **Done when:** star and view-recipe hit areas are ≥ 44×44 px in the tap-target sweep.
@@ -216,7 +216,7 @@ _Moved to the **🔴 P0 — ship first** section at the top of this file: P0-1 (
 
 _Rationale and full finding text stay in ROADMAP.md (Sprints 1–3, QA edge-case audit VP-IDs). Status of each re-checked against `main` @ `18b60cb`, which hasn't changed since 2026-06-16._
 
-- [ ] **R1.3 · LogMode "last night" off-by-one (VP-1)** — **Done when:** before 11 am, "last night" logs yesterday's date; a Vitest test with a mocked 06:00 clock covers it.
+- [x] ~~**R1.3 · LogMode "last night" off-by-one (VP-1)**~~ — _closed 2026-12-22: the Log screen is gone (PRD-009 phase 2)._ **Done when:** before 11 am, "last night" logs yesterday's date; a Vitest test with a mocked 06:00 clock covers it.
 - [ ] **R1.4 · Mobile drag-and-drop in BrainstormMode** — prompt `docs/prompts/fix-brainstorm-mobile-drag.md`. **Done when:** a meal can be dragged on a phone (touch), verified on the preview deploy; a test covers the `TouchSensor` config.
 - [ ] **R1.6 · Verify the Tailwind v4 + React 19.2 upgrade** — tests: answered by FIX-REACT-PAIR above. **Done when:** CI green and key screens checked by eye on the preview deploy.
 - [ ] **R2.1 · Merge `chore/prd-002-p26-and-leftover-leak-e2e`** — **Done when:** rebased on `main`, CI green, merged; or closed with a reason.

@@ -1,10 +1,10 @@
 import { useState, useEffect } from 'react'
-import { BookOpen, Pencil, Loader2, Menu, CalendarDays } from 'lucide-react'
+import { BookOpen, CirclePlus, Loader2, Menu, CalendarDays } from 'lucide-react'
 import ChefKnife from './components/ChefKnife'
 import { supabase } from './lib/supabase'
-import { getHouseholdId, clearHouseholdCache } from './lib/household'
+import { clearHouseholdCache } from './lib/household'
 import Auth from './components/Auth'
-import LogMode from './pages/LogMode'
+import AddRecipe from './pages/AddRecipe'
 import PrepTable from './pages/PrepTable'
 import Vault from './pages/Vault'
 import CalendarView from './components/CalendarView'
@@ -15,29 +15,10 @@ import About from './components/About'
 import MothersDayCard from './components/MothersDayCard'
 import InstallPrompt from './components/InstallPrompt'
 
-// The household's 10 most recent logged meals, newest first; null on error.
-// A plain query (no React state), so effects can apply the result in a callback.
-async function queryRecentMeals(userId) {
-  let householdId
-  try {
-    householdId = await getHouseholdId(supabase, userId)
-  } catch {
-    return null
-  }
-  const { data, error } = await supabase
-    .from('meals')
-    .select('id, name, eaten_on')
-    .eq('household_id', householdId)
-    .order('eaten_on', { ascending: false })
-    .limit(10)
-  return !error && data ? data : null
-}
-
 export default function App() {
   const [session, setSession]         = useState(null)
   const [loadingSession, setLoadingSession] = useState(true)
-  const [page, setPage]               = useState('log')
-  const [recentMeals, setRecentMeals] = useState([])
+  const [page, setPage]               = useState('brainstorm')
   const [menuOpen, setMenuOpen]       = useState(false)
 
   useEffect(() => {
@@ -53,26 +34,6 @@ export default function App() {
     return () => subscription.unsubscribe()
   }, [])
 
-  // Refresh after LogMode saves a meal (passed as onSave).
-  const fetchRecentMeals = async () => {
-    if (!session?.user?.id) return
-    const rows = await queryRecentMeals(session.user.id)
-    if (rows) setRecentMeals(rows)
-  }
-
-  // Load when the session appears. The query returns data and the effect
-  // applies it in the promise callback, with a cancel flag so a stale
-  // response can't land after sign-out or a session change.
-  const sessionUserId = session?.user?.id
-  useEffect(() => {
-    if (!sessionUserId) return
-    let cancelled = false
-    queryRecentMeals(sessionUserId).then((rows) => {
-      if (!cancelled && rows) setRecentMeals(rows)
-    })
-    return () => { cancelled = true }
-  }, [sessionUserId])
-
   if (loadingSession) {
     return <div className="min-h-screen bg-cream-50 flex items-center justify-center"><Loader2 className="animate-spin text-brand-500" size={32} /></div>
   }
@@ -82,6 +43,12 @@ export default function App() {
   }
 
   const userId = session.user.id
+
+  // The Cookbook opens whichever card this key names.
+  const openRecipe = (id) => {
+    sessionStorage.setItem('vault-expanded-id', id)
+    setPage('vault')
+  }
 
   return (
     <div className="max-w-md mx-auto relative">
@@ -97,8 +64,8 @@ export default function App() {
 
       <ErrorBoundary>
       <main>
-        {page === 'log' && (
-          <LogMode recentMeals={recentMeals} onSave={fetchRecentMeals} userId={userId} />
+        {page === 'add' && (
+          <AddRecipe userId={userId} onOpenRecipe={openRecipe} />
         )}
         {page === 'brainstorm' && (
           <PrepTable userId={userId} />
@@ -107,7 +74,7 @@ export default function App() {
           <CalendarView userId={userId} />
         )}
         {page === 'vault' && (
-          <Vault userId={userId} />
+          <Vault userId={userId} onAddRecipe={() => setPage('add')} />
         )}
         {/* TODO: convert page-state routing to <NavLink> + <Route> (react-router is already installed). */}
         {page === 'settings' && (
@@ -121,10 +88,10 @@ export default function App() {
       {/* TODO: convert nav entries to <NavLink>. */}
       <nav className="max-w-md mx-auto fixed bottom-0 left-0 right-0 bg-cream-50/80 backdrop-blur-md border-t border-cream-100 flex pb-safe z-50">
         {[
-          { id: 'log',        label: 'Log',        Icon: Pencil  },
+          { id: 'add',        label: 'Forage',      Icon: CirclePlus  },
+          { id: 'vault',      label: 'Cookbook',    Icon: BookOpen  },
           { id: 'brainstorm', label: 'Prep Table',  Icon: ChefKnife  },
           { id: 'calendar',   label: 'Calendar',    Icon: CalendarDays  },
-          { id: 'vault',      label: 'Cookbook',    Icon: BookOpen  },
         ].map(({ id, label, Icon }) => (
           <button
             key={id}

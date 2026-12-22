@@ -8,8 +8,7 @@ const QUIET = 'min-h-[44px] text-sm font-semibold text-gray-700 hover:text-gray-
 /**
  * "Recipe source": where a recipe comes from — its link and/or screenshots of
  * its ingredients — side by side, editable without opening Edit (Matt,
- * 2026-11-05, mockup "Recipe Source Mockup"). Used on a Cookbook card and in
- * Add a recipe. Small text actions in the app's style; never the hero.
+ * 2026-11-05, mockup "Recipe Source Mockup"). Used on a Cookbook card. Small text actions in the app's style; never the hero.
  *
  * @param {{
  *   name: string,                       recipe name (for labels)
@@ -25,13 +24,11 @@ const QUIET = 'min-h-[44px] text-sm font-semibold text-gray-700 hover:text-gray-
  *   onScreenshots: (files: FileList) => void,
  *   onReadLink?: () => void,            "Read amounts from the link" (a saved link, list not real yet)
  *   readingWhat?: 'screenshots'|'page', what `reading` is reading
- *   showStatus?: boolean,               false in Add a recipe (nothing saved yet to describe)
- *   readSummary?: string,               form only: e.g. "✓ 11 ingredients read from 2 screenshots"
  * }} props
  */
 export default function RecipeSource({
   name, link, onSaveLink, source, servings, hasList, hasNames,
-  reading = false, error = null, justRead = null, onDismissRead, onScreenshots, readSummary = null, showStatus = true,
+  reading = false, error = null, justRead = null, onDismissRead, onScreenshots,
   onReadLink, readingWhat = 'screenshots',
 }) {
   const [editing, setEditing] = useState(false)
@@ -81,7 +78,7 @@ export default function RecipeSource({
     <div className="flex items-center gap-2 min-h-[44px]">
       <ScanText size={14} className="text-brand-600 shrink-0" aria-hidden="true" />
       <span className="flex-1 text-sm text-gray-900">
-        {readSummary ?? 'Amounts from your screenshots'}{serves}
+        Amounts from your screenshots{serves}
       </span>
       <label className={`${QUIET} inline-flex items-center cursor-pointer`}>Replace{screenshotInput}</label>
     </div>
@@ -144,7 +141,7 @@ export default function RecipeSource({
         </div>
       )}
 
-      {showStatus && !justRead && status && (
+      {!justRead && status && (
         <p data-testid="ingredient-source" className={`text-sm ${hasList ? 'text-gray-700' : 'text-amber-800'}`}>{status}</p>
       )}
       {error && <p role="alert" className="text-sm text-red-800">{error}</p>}

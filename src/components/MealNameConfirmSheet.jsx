@@ -7,7 +7,7 @@ import { useHaptics } from '../hooks/useHaptics'
  * Shown after the user submits a meal/recipe name and the spell-check API
  * returns a different value (typo fix or casing change). The user accepts the
  * suggestion or keeps their original — either way the form proceeds with the
- * chosen value. Used by Vault add and LogMode save.
+ * chosen value. Used by Forage (pages/AddRecipe).
  */
 export default function MealNameConfirmSheet({
   isOpen,

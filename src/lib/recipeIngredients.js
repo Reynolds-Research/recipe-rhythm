@@ -105,9 +105,8 @@ export function ingredientFields(result, existingClassified = null) {
 
 /**
  * The columns to save from an analyze-recipe response that wasn't given
- * screenshots (an estimate), or {} when it has no ingredient list. For the
- * places that already call analyze-recipe by name (Cookbook suggestions,
- * saving a logged meal to the Cookbook).
+ * screenshots (an estimate), or {} when it has no ingredient list. For
+ * Cookbook suggestions, which already call analyze-recipe by name.
  */
 export function estimateFields(components) {
   if (!components || !hasIngredientList(components)) return {}

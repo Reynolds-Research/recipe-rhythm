@@ -51,7 +51,7 @@ header, or the `VITE_ANTHROPIC_API_KEY` env var name.
 | Method | Path                      | Purpose                                          |
 |--------|---------------------------|--------------------------------------------------|
 | GET    | `/health`                 | Liveness probe. Returns `{ status: 'ok' }`.      |
-| POST   | `/api/analyze-recipe`     | Extracts component metadata for a recipe.        |
+| POST   | `/api/analyze-recipe`     | Reads a recipe (name, ingredients, tags) from screenshots, a link, a name or a description. |
 | POST   | `/api/swap-suggestions`   | Returns 3 AI-suggested dinner recipe names.      |
 
 Both `/api/*` endpoints return `503 { error: 'api_key_missing' }` when

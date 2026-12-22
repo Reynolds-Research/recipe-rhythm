@@ -23,7 +23,7 @@
  * database, each signed in as its own person — like two phones on one
  * household. `members` seeds household_members (default: just the user).
  *
- * It only understands the query shapes this app sends (eq/neq/gt/gte/lt/lte,
+ * It only understands the query shapes this app sends (eq/neq/gt/gte/lt/lte, ilike,
  * is.null, not.is.null, in.(), order, limit, single/maybeSingle, insert,
  * upsert, update, delete). Anything else fails loudly (HTTP 500 + a log entry)
  * so a test can't quietly pass against a wrong fake.
@@ -79,6 +79,8 @@ function makeFilter(col, expr) {
     case 'gte': test = (v) => present(v) && String(v) >= raw; break
     case 'lt': test = (v) => present(v) && String(v) < raw; break
     case 'lte': test = (v) => present(v) && String(v) <= raw; break
+    // No wildcards: the app only uses ilike as "same name, any case".
+    case 'ilike': test = (v) => present(v) && String(v).toLowerCase() === raw.toLowerCase(); break
     case 'is': {
       const want = parseValue(raw)
       test = (v) => (want === null ? !present(v) : v === want)

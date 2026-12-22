@@ -3,7 +3,6 @@ import { Sheet } from 'react-modal-sheet'
 import { Plus, X, Loader2, BookmarkPlus, Trash2 } from 'lucide-react'
 import Logo from '../../components/Logo'
 import { useHaptics } from '../../hooks/useHaptics'
-import RecipeForm from './RecipeForm'
 import RecipeCard from './RecipeCard'
 import { linkMessage, saveLinkThenRead, screenshotMessage } from './recipeSourceHelpers'
 import { useVault } from './useVault'
@@ -18,9 +17,9 @@ const REEXTRACT_SUCCESS_TTL_MS = 2500
 
 /**
  * Vault page — the recipe library. Composes the data layer (useVault) with
- * the form (RecipeForm) and the list (RecipeCard). Owns top-level UI state
- * like which recipe is expanded / being edited and the show/hide of the add
- * form.
+ * the list (RecipeCard). Owns top-level UI state like which recipe is expanded
+ * or being edited. Adding one happens in Forage (pages/AddRecipe, PRD-009); the
+ * + button calls `onAddRecipe` to go there.
  *
  * Decomposed from a single 999-line Vault.jsx in PRD-001 P0.9 (Phase 3
  * Step 2). The default export here is the same `Vault` component App.jsx
@@ -41,7 +40,7 @@ const STARTER_SUGGESTIONS = [
 
 const UNDO_MS = 8000
 
-export default function Vault({ userId }) {
+export default function Vault({ userId, onAddRecipe }) {
   const {
     recipes,
     loading,
@@ -49,7 +48,6 @@ export default function Vault({ userId }) {
     setVaultError,
     extrasByCategory,
     addExtra,
-    addRecipe,
     addSuggestion,
     deleteRecipe,
     restoreRecipe,
@@ -62,8 +60,6 @@ export default function Vault({ userId }) {
     setRecipeLink,
   } = useVault(userId)
 
-  const [showForm, setShowForm]     = useState(false)
-  const [saving, setSaving]         = useState(false)
   // Persist expanded card across tab switches (sessionStorage cleared on browser close).
   const [expandedId, setExpandedId] = useState(() => sessionStorage.getItem('vault-expanded-id') ?? null)
   const [addingSuggestion, setAddingSuggestion] = useState(null) // name string while in-flight
@@ -100,17 +96,6 @@ export default function Vault({ userId }) {
   const trimmedQuery = query.trim()
   const searching = trimmedQuery !== ''
   const visibleRecipes = searching ? searchRecipes(recipes, trimmedQuery) : recipes
-
-  // Form-submit handler bridges the form's onSubmit callback to the data
-  // hook. Returns `{ ok }` so the form can reset on success.
-  const handleSubmitRecipe = async (input) => {
-    setSaving(true)
-    trigger('success')
-    const result = await addRecipe(input)
-    setSaving(false)
-    if (result.ok) setShowForm(false)
-    return result
-  }
 
   const handleReadScreenshots = async (recipeId, files) => {
     if (screenshotStatus?.kind === 'reading') return
@@ -310,14 +295,11 @@ export default function Vault({ userId }) {
             </p>
           </div>
           <button
-            onClick={() => { trigger('light'); setShowForm(prev => !prev) }}
-            aria-label={showForm ? 'Close add recipe form' : 'Add a new recipe'}
-            className={showForm ? 'btn-icon shrink-0' : 'btn-icon-brand shrink-0'}
+            onClick={() => { trigger('light'); onAddRecipe() }}
+            aria-label="Add a new recipe"
+            className="btn-icon-brand shrink-0"
           >
-            {showForm
-              ? <X size={20} strokeWidth={2.5} />
-              : <Plus size={20} strokeWidth={2.5} />
-            }
+            <Plus size={20} strokeWidth={2.5} />
           </button>
         </div>
       </div>
@@ -365,18 +347,8 @@ export default function Vault({ userId }) {
 
       <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
 
-        {/* Add recipe form */}
-        {showForm && (
-          <RecipeForm
-            saving={saving}
-            extrasByCategory={extrasByCategory}
-            onAddExtra={addExtra}
-            onSubmit={handleSubmitRecipe}
-          />
-        )}
-
         {/* Empty state */}
-        {recipes.length === 0 && !showForm && (
+        {recipes.length === 0 && (
           <div className="text-center py-16 space-y-2">
             <p className="body-text">Your vault is empty</p>
             <p className="helper-text">Tap + to add your first recipe</p>

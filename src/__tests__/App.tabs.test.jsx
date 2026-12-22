@@ -1,0 +1,50 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+
+// PRD-009 phase 2: the tabs and how they lead to each other. Pages are stubbed.
+vi.mock('../lib/supabase', () => ({
+  supabase: {
+    auth: {
+      getSession: vi.fn(async () => ({ data: { session: { user: { id: 'u1' } } } })),
+      onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => {} } } }),
+    },
+  },
+}))
+vi.mock('../pages/PrepTable', () => ({ default: () => <p>the prep table</p> }))
+vi.mock('../pages/AddRecipe', () => ({
+  default: ({ onOpenRecipe }) => <button onClick={() => onOpenRecipe('r1')}>open r1</button>,
+}))
+vi.mock('../pages/Vault', () => ({
+  default: ({ onAddRecipe }) => (
+    <button onClick={onAddRecipe}>add from the cookbook, open: {sessionStorage.getItem('vault-expanded-id')}</button>
+  ),
+}))
+vi.mock('../components/CalendarView', () => ({ default: () => null }))
+vi.mock('../components/Preferences', () => ({ default: () => null }))
+vi.mock('../components/AppMenuSheet', () => ({ default: () => null }))
+vi.mock('../components/About', () => ({ default: () => null }))
+vi.mock('../components/MothersDayCard', () => ({ default: () => null }))
+vi.mock('../components/InstallPrompt', () => ({ default: () => null }))
+
+import App from '../App'
+
+describe('App tabs', () => {
+  beforeEach(() => sessionStorage.clear())
+
+  it('opens on the Prep Table, with tabs in the order things happen and no Log', async () => {
+    render(<App />)
+    expect(await screen.findByText('the prep table')).toBeInTheDocument()
+    const tabs = within(screen.getByRole('navigation')).getAllByRole('button').map((b) => b.textContent)
+    expect(tabs).toEqual(['Forage', 'Cookbook', 'Prep Table', 'Calendar'])
+  })
+
+  it('Cookbook’s + opens Forage; a recipe tapped in Forage opens in the Cookbook', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+    await user.click(await screen.findByRole('button', { name: 'Cookbook' }))
+    await user.click(screen.getByRole('button', { name: /add from the cookbook/ }))
+    await user.click(screen.getByRole('button', { name: 'open r1' }))
+    expect(screen.getByRole('button', { name: 'add from the cookbook, open: r1' })).toBeInTheDocument()
+  })
+})

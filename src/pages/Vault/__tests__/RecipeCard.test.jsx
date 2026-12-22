@@ -227,3 +227,64 @@ describe('RecipeCard — last-cooked badge (PRD-001 P1.3)', () => {
     expect(screen.getByText(/Last cooked yesterday/i)).toBeInTheDocument()
   })
 })
+
+describe('RecipeCard — prep-time chip pre-selects from saved integer (PRD-002 P0.4)', () => {
+  it('renders "30–60 min" as the active chip for a recipe with prep_time_minutes = 45', () => {
+    const recipe = {
+      id: 'r-prep',
+      name: 'Pad See Ew',
+      cuisine_type: 'Thai',
+      family_rating: null,
+      prep_time_minutes: 45,
+    }
+
+    // RecipeCard is the editor surface. Render it directly in expanded +
+    // editing mode so the prep-time ChipPicker is in the DOM.
+    const editFields = {
+      cuisine_type:     recipe.cuisine_type,
+      flavor_profile:   '',
+      proteins:         [],
+      cooking_method:   null,
+      main_carb:        null,
+      dietary_tags:     [],
+      dairy_components: [],
+      vegetables:       [],
+      fruits:           [],
+      notes:            '',
+      recipe_url:       '',
+      prep_time_minutes: recipe.prep_time_minutes,
+    }
+
+    render(
+      <RecipeCard
+        recipe={recipe}
+        expanded={true}
+        editing={true}
+        editFields={editFields}
+        setEditFields={() => {}}
+        savingEdit={false}
+        extrasByCategory={{}}
+        onAddExtra={() => {}}
+        onToggleExpand={() => {}}
+        onStartEdit={() => {}}
+        onCancelEdit={() => {}}
+        onSaveEdit={() => {}}
+        onDelete={() => {}}
+        onRatingChange={() => {}}
+      />
+    )
+
+    // The active chip carries the chip-selected class (PRD-005 design system).
+    // Anchor on both the "30–60 min" label and the active styling to confirm
+    // pre-selection.
+    const activeChip = screen.getByRole('button', { name: '30–60 min' })
+    expect(activeChip).toBeInTheDocument()
+    expect(activeChip.className).toMatch(/chip-selected/)
+
+    // The other prep-time chips must not be active.
+    for (const otherLabel of ['< 15 min', '15–30 min', '60+ min']) {
+      const chip = screen.getByRole('button', { name: otherLabel })
+      expect(chip.className).not.toMatch(/chip-selected/)
+    }
+  })
+})
