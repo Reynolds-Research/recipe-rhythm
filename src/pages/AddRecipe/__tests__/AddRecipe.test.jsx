@@ -380,6 +380,18 @@ describe('Switching tabs', () => {
     expect(screen.getByText('Did you mean…?')).toBeInTheDocument()
   })
 
+  it('“already in your Cookbook” is asked afresh after she’s been elsewhere', async () => {
+    vault.addRecipe.mockResolvedValue({ ok: false, reason: 'duplicate', id: 'old-1', name: 'Skillet Gnocchi' })
+    const view = render(at(true))
+    await toCheck()
+    await user.click(button('Save to Cookbook'))
+    await screen.findByRole('button', { name: 'Plan this one' })
+    view.rerender(at(false))
+    view.rerender(at(true))
+    expect(screen.queryByRole('button', { name: 'Plan this one' })).toBeNull()
+    expect(screen.getByLabelText('Name')).toHaveValue('Skillet Gnocchi')
+  })
+
   it('back after a save: Find, with the recipes fetched again', async () => {
     const view = render(at(true))
     await toSaved()

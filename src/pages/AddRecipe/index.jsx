@@ -49,11 +49,13 @@ export default function AddRecipe({ userId, active = true, onOpenRecipe }) {
   const saving = useRef(false)
 
   // Leaving after a save: next time starts at Find. (A save that finishes while
-  // she's away still says so when she returns.)
+  // she's away still says so when she returns.) "Already in your Cookbook" goes
+  // too, since she may be off to remove that one.
   const [wasActive, setWasActive] = useState(active)
   if (active !== wasActive) {
     setWasActive(active)
     if (!active && step === 'saved') setStep('find')
+    if (!active) setDuplicate(null)
   }
 
   // Coming back: the newest recipes may have changed in the Cookbook.

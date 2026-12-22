@@ -483,6 +483,13 @@ describe('Vault — recipe search', () => {
     return { user, search: screen.getByRole('searchbox', { name: 'Search recipes' }) }
   }
 
+  it('the + button goes to the add-a-recipe screen (PRD-009)', async () => {
+    const onAddRecipe = vi.fn()
+    render(<Vault userId="test-user" onAddRecipe={onAddRecipe} />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Add a new recipe' }))
+    expect(onAddRecipe).toHaveBeenCalledTimes(1)
+  })
+
   it('typing filters the list and updates the count text', async () => {
     const { user, search } = await renderLoaded()
     expect(screen.getByText('3 recipes')).toBeInTheDocument()

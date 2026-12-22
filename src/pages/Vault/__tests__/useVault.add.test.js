@@ -53,6 +53,17 @@ describe('addRecipe result', () => {
     expect(out).toEqual({ ok: true, id: db.insert.mock.calls[0][0].id, name: 'Tacos' })
   })
 
+  it('the link, her words and where the list came from are saved with it', async () => {
+    await add({
+      name: 'Tacos', recipeUrl: 'https://a.com/tacos', notes: 'from Jo',
+      ingredients: { ingredients_structured: [{ name: 'tortillas' }], servings: 4, ingredients_source: 'page' },
+    })
+    expect(db.insert.mock.calls[0][0]).toMatchObject({
+      recipe_url: 'https://a.com/tacos', notes: 'from Jo', ingredients_source: 'page', servings: 4,
+      ingredients_structured: [{ name: 'tortillas' }],
+    })
+  })
+
   it('a link that couldn’t be read never gets an invented list; the page is tried once more', async () => {
     await add({ name: 'Tacos', recipeUrl: 'https://www.instagram.com/p/1' })
     expect(fillRecipeIngredients.mock.calls[0][3]).toEqual({ pageOnly: true })
