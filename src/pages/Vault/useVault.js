@@ -150,8 +150,9 @@ export function useVault(userId) {
   }
 
   /**
-   * Adds a new recipe. Returns `{ ok: true }` on success or
-   * `{ ok: false, reason }` on duplicate / insert failure. The caller owns
+   * Adds a new recipe. Returns `{ ok: true, id, name }` on success or
+   * `{ ok: false, reason }` on duplicate (with the existing recipe's `id`) /
+   * insert failure. The caller owns
    * UI state (saving flag, form reset, hide-form).
    */
   const addRecipe = async ({
@@ -191,7 +192,7 @@ export function useVault(userId) {
 
     if (existing && existing.length > 0) {
       setVaultError(`"${finalName}" is already in your vault!`)
-      return { ok: false, reason: 'duplicate' }
+      return { ok: false, reason: 'duplicate', id: existing[0].id, name: finalName }
     }
 
     let publicUrl = null
@@ -296,7 +297,7 @@ export function useVault(userId) {
         .then((fields) => (fields ? fetchRecipes() : null))
         .catch((err) => console.warn('[Vault] background ingredient fill failed:', err?.message || err))
     }
-    return { ok: true }
+    return { ok: true, id, name: finalName }
   }
 
   const addSuggestion = async (suggestionName) => {
