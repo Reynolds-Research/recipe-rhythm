@@ -22,6 +22,8 @@
  *   cleanAddOn(text) / mealLabel(meal)         → the add-on rule / "Penne alla Vodka + shrimp"
  *   loadMaybeList(supabase, userId)            → meals with no date
  *   loadDidntGetTo(supabase, userId, today)    → "Didn't get to these"
+ *   loadPlannedHistory(supabase, userId, { from, before }) → past dinners, for suggestions (PRD-009)
+ *   lastCookedMap(logRows, plannedRows)        → latest date per recipe ("Last cooked")
  *   loadCalendarRange(supabase, userId, from, to) → Calendar tab (2c)
  *   loadUpcomingMeals / removeMeals            → Preferences' rule check (2c)
  *
@@ -367,6 +369,39 @@ export async function loadDidntGetTo(supabase, userId, today = formatLocalDate()
       .gte('planned_on', today),
   ])
   return pickDidntGetTo(check(past) ?? [], check(upcoming) ?? [])
+}
+
+// ---------------------------------------------------------------------------
+// History (PRD-009 phase 1): a dinner planned on a past day counts as eaten
+// ---------------------------------------------------------------------------
+
+/**
+ * Planned recipes before a day, newest first. The "cooked" tick is ignored on
+ * purpose: it's rarely used, so a planned dinner counts as eaten unless it was
+ * moved or removed (Matt, 2026-12-22). Meals with no recipe are left out:
+ * suggestions and "Last cooked" only know recipes.
+ */
+export async function loadPlannedHistory(supabase, userId, { from = null, before }) {
+  const householdId = await getHouseholdId(supabase, userId)
+  let query = supabase
+    .from('planned_meals')
+    .select('vault_id, name, planned_on')
+    .eq('household_id', householdId)
+    .not('vault_id', 'is', null)
+    .lt('planned_on', before)
+  if (from) query = query.gte('planned_on', from)
+  return check(await query.order('planned_on', { ascending: false })) ?? []
+}
+
+/** Each recipe's latest date, from the old meal log and the plan together. */
+export function lastCookedMap(logRows = [], plannedRows = []) {
+  const latest = new Map()
+  const add = (id, date) => {
+    if (id && date && !(latest.get(id) >= date)) latest.set(id, date)
+  }
+  for (const r of logRows) add(r.vault_id, r.eaten_on)
+  for (const r of plannedRows) add(r.vault_id, r.planned_on)
+  return latest
 }
 
 // ---------------------------------------------------------------------------

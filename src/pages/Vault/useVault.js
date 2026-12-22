@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react'
 import { supabase } from '../../lib/supabase'
 import { getHouseholdId } from '../../lib/household'
 import { analyzeRecipe } from '../../lib/analyzeRecipe'
+import { formatLocalDate } from '../../lib/dateUtils'
+import { lastCookedMap, loadPlannedHistory } from '../../lib/plannedMeals'
 import {
   fetchVaultOptions,
   addVaultOption,
@@ -14,10 +16,11 @@ import { estimateFields, fillRecipeIngredients, prepareScreenshot, MAX_SCREENSHO
 // query failed. A plain query (no React state), so the mount effect can apply
 // the result in a callback and refetches can share it.
 async function queryRecipes(userId) {
-  // Two independent queries, run in parallel:
+  // Three independent queries, run in parallel:
   //   1. The vault rows (existing).
   //   2. The most-recent eaten_on per vault_id (PRD-001 P1.3).
-  // The merge happens client-side after both resolve. Both are scoped to
+  //   3. Dinners planned on past days (PRD-009).
+  // The merge happens client-side after all resolve. All are scoped to
   // the household (PRD-008): the shared cookbook and the shared meal log.
   let householdId
   try {
@@ -26,7 +29,7 @@ async function queryRecipes(userId) {
     console.error('[Vault] fetchRecipes failed: no household:', err?.message || err)
     return null
   }
-  const [vaultRes, lastCookedRes] = await Promise.all([
+  const [vaultRes, lastCookedRes, planned] = await Promise.all([
     supabase
       .from('vault')
       .select('id, name, cuisine_type, flavor_profile, notes, recipe_url, image_url, created_at, proteins, cooking_method, main_carb, dietary_tags, dairy_components, vegetables, fruits, auto_completed, family_rating, prep_time_minutes, ingredients_classified, ingredients_structured, servings, ingredients_source')
@@ -43,6 +46,13 @@ async function queryRecipes(userId) {
       .eq('household_id', householdId)
       .not('vault_id', 'is', null)
       .order('eaten_on', { ascending: false }),
+
+    // PRD-009: a dinner planned on a past day counts as cooked. Non-fatal,
+    // like the log: without it the badges just use the log.
+    loadPlannedHistory(supabase, userId, { before: formatLocalDate() }).catch((err) => {
+      console.error('[Vault] past plans fetch failed:', err?.message || err)
+      return []
+    }),
   ])
 
   if (vaultRes.error) {
@@ -54,15 +64,7 @@ async function queryRecipes(userId) {
     console.error('[Vault] last-cooked fetch failed:', lastCookedRes.error.message)
   }
 
-  // Build a Map<vault_id, latest eaten_on string>. The query is already
-  // ordered DESC by eaten_on, so the FIRST row for each vault_id is the
-  // most recent — using Map.set keeps the first value seen.
-  const lastCookedByVaultId = new Map()
-  for (const row of lastCookedRes.data ?? []) {
-    if (!row.vault_id) continue
-    if (lastCookedByVaultId.has(row.vault_id)) continue
-    lastCookedByVaultId.set(row.vault_id, row.eaten_on)
-  }
+  const lastCookedByVaultId = lastCookedMap(lastCookedRes.data ?? [], planned)
 
   const merged = (vaultRes.data ?? []).map(r => ({
     ...r,

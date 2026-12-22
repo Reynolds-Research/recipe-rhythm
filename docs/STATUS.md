@@ -4,7 +4,7 @@
 >
 > Planning happens in Claude Cowork (Claude Desktop). Execution happens in Claude Code. This file is the bridge between the two surfaces.
 
-**Last verified:** 2026-11-07 against `main` (`c3e0374`) + prod (read-only) — PRD-008 phase 2 complete (ticked); phase 3 (Matt's nights) data on prod and screens merged; recipes read from their links. Previous: 2026-11-06.
+**Last verified:** 2026-12-22 against `main` (`b78676b`) for PRD-009 only: phase 1 built in #259 (`e438875`), not merged. Previous: 2026-11-07 against `main` (`c3e0374`) + prod (read-only) — PRD-008 phase 2 complete (ticked); phase 3 (Matt's nights) data on prod and screens merged; recipes read from their links. Previous: 2026-11-06.
 **Maintained by:** whoever ships a PRD phase (Claude Code) — see "How this file is maintained" at the bottom.
 
 > **📍 Roadmap:** Near-term sequencing of what to do *next* lives in [`docs/ROADMAP.md`](./ROADMAP.md) (created 2026-06-16, stability-first, ~3 sprints). This file (STATUS.md) remains the source of truth for what has *shipped*.
@@ -43,6 +43,9 @@ No PRD phase shipped after `1e1177d`; `origin/main` has been unchanged since 202
 | PRD-006 | Structured Ingredients & Household Scaling | ✅ **All P0 shipped** (P0.1–P0.8; P0.8 = #89) | P1 nice-to-haves |
 | PRD-007 | Mid-Period Leftovers | 📝 **Authored, no phase shipped** (verify against code before planning) | Plan Phase 1 |
 | PRD-008 | Shared Household & Calendar Planning | 🚧 **Phases 1 and 2 shipped** (2 on prod 2026-11-06, #229; ticked 2026-11-07). Phase 3 (Matt's nights): 3a data on prod (#236), 3b screens merged (#237), 3c two-account Playwright handoff passing | 3c: a real week on two phones (after Matt's trip); then phase 4 (retire the old flow) |
+| PRD-009 | Forage: add recipes as you find them | 🚧 **Phase 1 built** (#259, not merged) | Phase 2: the Forage tab replaces Log |
+
+**PRD-009 Phase 1 — History comes from the plan** (PR #259): suggestions and "Last cooked" count dinners planned on past days as eaten, ticked or not, plus the old meal log. `loadPlannedHistory` and `lastCookedMap` in `src/lib/plannedMeals.js`. No migration.
 
 **PRD-008 Phase 1 — Household** (PR #208, P0.1 + P0.2 + P0.9): `households` + `household_members` (one per account), `household_id` on the 8 kitchen tables, membership security rules via the `is_household_member` SECURITY DEFINER helper, sign-up trigger, shared household (Matt + his wife), `current_leftovers` security fix, app filters scoped by household (`src/lib/household.js`). Rehearsed on preview (apply → verify → roll back → fingerprint identical → apply). Applied to prod 2026-11-01; read-only checks: 44/44 setup checks pass, both accounts see the same 34 recipes / 7 plans, an outsider sees 0 rows. Rollbacks: `rollback_20261101000002.sql` then `rollback_20261101000001.sql`.
 
@@ -138,6 +141,7 @@ Nav simplification work that doesn't belong to any one PRD.
 
 - [x] **P0.1** (PR #72): `grocery_lists` + `grocery_list_items` schema with RLS.
 - [x] **Shop amounts + "Assumed you have"** (PRs #225 + #226, 2026-11-06; TASKS item, not a PRD row): `grocery_list_items.quantity` = what to buy in store units, new `recipe_quantity` + `assumed` (migration `20261105000002`); the Prep Table's grocery sheet shows "Recipes use …" where it differs and a collapsed "Assumed you have" group (Add / Always have → `household_preferences.pantry_staples`). The old Groceries tab shows the buy amounts; assumed items appear there as plain lines until the switch-over.
+- [x] **P2.5a Send to Whole Foods** (PR #258, 2026-12-22): button at the bottom of the grocery sheet hands the list to a Whole Foods cart on Amazon; `src/lib/amazonHandoff.js` + `WholeFoodsBar.jsx`. No database or API change. Matt reports Sara's phone try went very well.
 - [x] **P0.3** (PR #72): `/api/grocery-list` Haiku 4.5 endpoint (+ Vercel mirror).
 - [x] **P0.4** (PR — see commit `af9479d`, "Bite C-1"): `GroceryList` page + nav entry + post-Serve CTA.
 - [x] **P0.5** (same Bite C-1): Generate / Regenerate action wired up.
@@ -152,7 +156,6 @@ Nav simplification work that doesn't belong to any one PRD.
 
 ### In progress / pending
 
-- [ ] **P2.5a Send to Whole Foods** (built 2026-12-22, branch `claude/project-thread-0ono6q`, PR pending): button at the bottom of the grocery sheet, `src/lib/amazonHandoff.js` + `WholeFoodsBar.jsx`. No database or API change. Moves to Shipped once Sara has sent a real list from her phone.
 - [ ] All P1 polish (auto-regenerate prompt, individual-item edit, plain-text export, custom section order, source-recipe captions, staple override)
 
 > ⚠️ **Verification needed:** the "Bite C-1" naming in commit `af9479d` implies more bites are coming for Phase 1. Check whether P0.6 / P0.8 are fully shipped or partial before relying on this status.

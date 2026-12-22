@@ -6,15 +6,29 @@ start clean: **Done** (with PR numbers) · **Verified** (what was checked, how) 
 
 ---
 
+## 2026-12-22 — Forage: design, plan and phase 1 (PRD-009)
+
+**Done:** design and build plan for replacing Log with Forage (PRD-009); phase 1: past planned dinners count as eaten for suggestions and "Last cooked". PR #259, branch `claude/project-thread-wcgunu`. No migration.
+
+**Verified:** Vitest 1102/1102, ESLint, `lint:ds`, build. Prod, read-only: 19 of 44 recipes will show a "Last cooked" date, up from 1.
+
+**Open / owed:** Matt merges #259.
+
+**Next:** PRD-009 phase 2, the Forage tab.
+
+---
+
 ## 2026-12-22 — Send to Whole Foods
 
 **Done:** hand test of Amazon's ingredient page (Matt's browser: 14 of 15 lines landed in a Whole Foods cart), mockup, then built option A: `src/lib/amazonHandoff.js` (translator), `WholeFoodsBar.jsx`, pinned under the list in `GrocerySheet.jsx`. PRD-003 non-goal 5 changed for this one store, per Matt. Branch `claude/project-thread-0ono6q`.
 
 **Verified:** Vitest, ESLint, `lint:ds`, build; new `e2e/whole-foods-handoff.spec.js` (390 px, fake Amazon) shows the bar in view and the form posted. Independent reviewer PASS; its amount findings ("500 g" sent as 500 items, "28 oz can", "2-3 lbs") then fixed with tests.
 
-**Open / owed:** one real list from Sara's phone (Amazon sign-in there and the home-screen app are untested). `e2e/handoff-two-accounts.spec.js` fails 3/3: the fake database has no `week_changes` table (since #255); not touched here.
+**Phone:** Matt reports Sara's try on her phone "went very well" (2026-12-22).
 
-**Next:** after her phone try, tick "Send to Whole Foods"; then the two-phone week for "Who's ready".
+**Open / owed:** `e2e/handoff-two-accounts.spec.js` fails 3/3: the fake database has no `week_changes` table (since #255); not touched here.
+
+**Next:** the two-phone week for "Who's ready"; PRD-009 phase 2.
 
 ---
 
