@@ -58,6 +58,8 @@ jobs:
           xcrun simctl io "$PHONE" screenshot "$RUNNER_TEMP/iphone.png"
           xcrun simctl spawn "$PHONE" launchctl list | grep dev.reciperhythm.app
       - name: Build for real iPhones, as TestFlight will
+        env:
+          TEAM_ID: ABCDE12345 # made up: the placeholder signature doesn't check it
         run: scripts/ios-archive.sh "$RUNNER_TEMP/App.xcarchive"
       - uses: actions/upload-artifact@v4
         with:
@@ -69,10 +71,6 @@ jobs:
     environment: testflight
     runs-on: macos-26
     timeout-minutes: 45
-    env:
-      TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
-      KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
-      ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -81,21 +79,24 @@ jobs:
           cache: npm
       - run: npm ci --no-audit --no-fund
       - run: npm run ios:sync
-      - name: Put the App Store Connect key where Xcode can read it
+      - name: Build
         env:
+          TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+        run: scripts/ios-archive.sh "$RUNNER_TEMP/App.xcarchive" "$GITHUB_RUN_NUMBER"
+      - name: Send to TestFlight
+        # The key exists only during this step, after everyone else's code (npm) has run.
+        # This log is public, so names and emails from the certificate are masked.
+        env:
+          TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+          KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
           KEY_P8: ${{ secrets.APP_STORE_CONNECT_KEY_P8 }}
         run: |
+          set -o pipefail
           for name in TEAM_ID KEY_ID ISSUER_ID KEY_P8; do
             if [ -z "${!name}" ]; then echo "::error::$name is missing. See docs/ios-testflight.md."; exit 1; fi
           done
-          umask 077
-          printf '%s\n' "$KEY_P8" > "$RUNNER_TEMP/key.p8"
-      - name: Build
-        run: scripts/ios-archive.sh "$RUNNER_TEMP/App.xcarchive" "$GITHUB_RUN_NUMBER"
-      - name: Send to TestFlight
-        # This log is public, so names and emails from the certificate are masked.
-        run: |
-          set -o pipefail
+          (umask 077; printf '%s\n' "$KEY_P8" > "$RUNNER_TEMP/key.p8")
           cat > "$RUNNER_TEMP/export.plist" <<PLIST
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">

@@ -11,7 +11,7 @@ set -euo pipefail
 OUT="$1"
 xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
   -destination 'generic/platform=iOS' -archivePath "$OUT" \
-  CURRENT_PROJECT_VERSION="${2:-1}" \
+  CURRENT_PROJECT_VERSION="${2:-1}" DEVELOPMENT_TEAM="${TEAM_ID:-}" \
   CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- AD_HOC_CODE_SIGNING_ALLOWED=YES \
   archive | { grep -E "error:|ARCHIVE" || true; }
 
