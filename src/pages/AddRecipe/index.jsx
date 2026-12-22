@@ -13,9 +13,9 @@ import WordsStep from './WordsStep'
 import CheckStep from './CheckStep'
 import SavedStep from './SavedStep'
 
-// Only the newest reading counts. This number lives outside the screen because
-// a reading carries on when she switches tabs: if she comes back and starts
-// another recipe, or taps Back, the older answer is dropped when it arrives.
+// A reading's answer counts only if she has done nothing since it started: no
+// other reading, edit, Save or Back (each moves this number on). It lives
+// outside the screen because a reading carries on when she switches tabs.
 const reads = { latest: 0 }
 
 /**
@@ -47,6 +47,11 @@ export default function AddRecipe({ userId, onOpenRecipe }) {
   const [photo, setPhoto] = useState(null)         // { file, url }
 
   const saving = useRef(false)
+  const onScreen = useRef(true)
+  useEffect(() => {
+    onScreen.current = true
+    return () => { onScreen.current = false }
+  }, [])
 
   useEffect(() => () => { if (photo) URL.revokeObjectURL(photo.url) }, [photo])
 
@@ -83,6 +88,7 @@ export default function AddRecipe({ userId, onOpenRecipe }) {
   }
 
   const changeDraft = (patch) => {
+    reads.latest++
     const next = { ...draft, ...patch }
     setDraft(next)
     saveDraft(userId, next)
@@ -90,6 +96,7 @@ export default function AddRecipe({ userId, onOpenRecipe }) {
   }
 
   const startOver = (next) => {
+    reads.latest++
     clearDraft(userId)
     setDraft(null)
     setReadName(null)
@@ -105,7 +112,10 @@ export default function AddRecipe({ userId, onOpenRecipe }) {
 
   const persist = async (name) => {
     setError(null)
+    const mine = reads.latest
     const result = await addRecipe({ ...draft, name, imageFile: photo?.file ?? null })
+    // She left while it saved and has moved on: don't touch what she's doing now.
+    if (!onScreen.current && mine !== reads.latest) return
     if (result.ok) {
       trigger('success')
       finish({ id: result.id, name: result.name })

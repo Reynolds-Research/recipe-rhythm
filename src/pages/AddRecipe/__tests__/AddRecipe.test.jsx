@@ -344,6 +344,47 @@ describe('Check', () => {
     }
     const chili = () => result({ components: { name: 'Turkey Chili' } })
 
+    // She adds screenshots at Check, leaves while they're read, and comes back to Check.
+    it.each([
+      ['saves it', async () => { await user.click(button('Save to Cookbook')); await screen.findByText('Skillet Gnocchi is in your Cookbook') }, null],
+      ['goes Back', async () => { await user.click(button('Back')) }, null],
+      ['renames it', async () => { await user.type(screen.getByLabelText('Name'), ' Two') }, 'Skillet Gnocchi Two'],
+    ])('she returns and %s before the old one finishes', async (_what, doIt, kept) => {
+      readIngredients.mockResolvedValue(result({ source: 'estimated' }))
+      const first = show()
+      await toCheck()
+      let done
+      readIngredients.mockImplementation(() => new Promise((r) => { done = r }))
+      await user.upload(screen.getByLabelText('Add screenshots'), [file('a.png')])
+      await vi.waitFor(() => expect(done).toBeTypeOf('function'))
+      first.unmount()
+      const second = show()
+      await doIt()
+      await act(async () => done(result()))
+      second.unmount()
+      show()
+      if (kept) expect(screen.getByLabelText('Name')).toHaveValue(kept)
+      else expect(screen.getByText('Found something good?')).toBeInTheDocument()
+    })
+
+    it('a slow save that ends after she left and started another', async () => {
+      let saved
+      vault.addRecipe.mockImplementation(() => new Promise((r) => { saved = r }))
+      const first = show()
+      await toCheck()
+      await user.click(button('Save to Cookbook'))
+      first.unmount()
+      show()
+      await user.click(button('Back'))
+      let done
+      readIngredients.mockImplementation(() => new Promise((r) => { done = r }))
+      await shots()
+      await vi.waitFor(() => expect(done).toBeTypeOf('function'))
+      await act(async () => saved({ ok: true, id: 'new-1', name: 'Skillet Gnocchi' }))
+      await act(async () => done(chili()))
+      expect(screen.getByLabelText('Name')).toHaveValue('Turkey Chili')
+    })
+
     it('the old one finishes first', async () => {
       await twoReadings()
       await act(async () => finish[0](result()))
