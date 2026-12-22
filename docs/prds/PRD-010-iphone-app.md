@@ -13,17 +13,17 @@ Sara finds recipes in other apps, but a home-screen web app can't appear in the 
 
 ## 2. The approach
 
-**A picture frame around the live website.** The iPhone app holds almost no code of its own. It opens `https://recipe-rhythm.vercel.app` inside a Capacitor frame, the same way IndigoFlow's does.
+**A picture frame around the live website.** The iPhone app holds almost no code of its own. It opens `https://recipe-rhythm.vercel.app` inside a Capacitor frame.
 
 | Option | For | Against |
 |---|---|---|
-| **A. Frame the live website (chosen)** | Every merge reaches phones with no new build. `/api/...` calls and sign-in work unchanged. Matt already runs IndigoFlow this way. | Needs a connection to open. Capacitor's docs mean this setting for development, and Apple can reject "a repackaged website", so revisit before the public App Store. |
+| **A. Frame the live website (chosen)** | Every merge reaches phones with no new build. `/api/...` calls and sign-in work unchanged. Matt already runs another app this way. | Needs a connection to open. Capacitor's docs mean this setting for development, and Apple can reject "a repackaged website", so revisit before the public App Store. |
 | B. Pack the website inside the app | Opens offline. Safer for full App Store review. | Every change needs a new build. API addresses, cross-origin rules and old versions in the wild all need handling. |
 | C. Rewrite in Swift | Most native. | Two apps to maintain. |
 
 Moving from A to B later is contained: it changes the config, `src/lib/apiClient.js` and the server's allowed origins. The Share menu work carries over.
 
-**Capacitor 8, not 9.** Version 9 needs Node 24 and Xcode 27. This repo's CI and the Linux PC run Node 22, and IndigoFlow is on 8.5.3, so both apps can move together later. (INFERRED)
+**Capacitor 8, not 9.** Version 9 needs Node 24 and Xcode 27. This repo's CI and the Linux PC run Node 22, and Matt's other app is on 8 too. (INFERRED)
 
 ## 3. How the Share menu works
 
