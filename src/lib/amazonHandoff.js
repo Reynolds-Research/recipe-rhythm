@@ -87,3 +87,11 @@ export function toAmazonLine({ name, quantity }) {
 export function amazonIngredients(items) {
   return JSON.stringify({ ingredients: items.map(toAmazonLine) })
 }
+
+/**
+ * The iPhone app's way out. It can only hand Safari an address, not a form, so
+ * the list rides after the # to public/whole-foods.html, which posts it.
+ */
+export function wholeFoodsPageUrl(items, origin = window.location.origin) {
+  return `${origin}/whole-foods.html#${encodeURIComponent(amazonIngredients(items))}`
+}

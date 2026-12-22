@@ -1,0 +1,10 @@
+{
+  "appId": "dev.reciperhythm.app",
+  "appName": "Recipe Rhythm",
+  "webDir": "dist",
+  "server": {
+    "url": "https://recipe-rhythm.vercel.app",
+    "cleartext": false,
+    "errorPath": "offline.html"
+  }
+}

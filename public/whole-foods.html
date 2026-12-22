@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex" />
+    <title>Sending your list to Whole Foods…</title>
+    <style>
+      body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 24px; box-sizing: border-box; background: #faf9f6; color: #1f2937; font: 17px/1.5 -apple-system, system-ui, sans-serif; text-align: center; }
+      p { margin: 0; }
+      button { padding: 14px 32px; border: 0; border-radius: 16px; background: #ef4d23; color: #fff; font: inherit; font-weight: 600; }
+    </style>
+  </head>
+  <body>
+    <!--
+      A stepping stone for the iPhone app. The app can only hand Safari a web
+      address, not a filled-in form, so the list rides after the # (which is
+      never sent to any server) and this page posts it to Amazon from her own
+      signed-in Safari. The address below must match WHOLE_FOODS_LIST_URL in
+      src/lib/amazonHandoff.js; a test checks that.
+    -->
+    <p id="status">Sending your list to Whole Foods…</p>
+    <form method="POST" action="https://www.amazon.com/afx/ingredients/landing?almBrandId=VUZHIFdob2xlIEZvb2Rz">
+      <input type="hidden" name="ingredients" />
+      <button type="submit">Open Whole Foods</button>
+    </form>
+    <script>
+      var form = document.querySelector('form')
+      try {
+        var list = decodeURIComponent(location.hash.slice(1))
+        if (!Array.isArray(JSON.parse(list).ingredients)) throw new Error('no list')
+        form.elements.ingredients.value = list
+        form.submit()
+      } catch (e) {
+        form.hidden = true
+        document.getElementById('status').textContent = 'There’s no list here. Go back to Recipe Rhythm and tap Send again.'
+      }
+    </script>
+  </body>
+</html>

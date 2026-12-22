@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { amazonIngredients, toAmazonLine, WHOLE_FOODS_LIST_URL } from '../amazonHandoff'
+import fs from 'node:fs'
+import { amazonIngredients, toAmazonLine, wholeFoodsPageUrl, WHOLE_FOODS_LIST_URL } from '../amazonHandoff'
 
 /** What Amazon gets for one line, as [name, amount, unit]. */
 function sent(name, quantity) {
@@ -101,5 +102,18 @@ describe('amazonIngredients: the whole list', () => {
     const url = new URL(WHOLE_FOODS_LIST_URL)
     expect(url.origin + url.pathname).toBe('https://www.amazon.com/afx/ingredients/landing')
     expect(atob(url.searchParams.get('almBrandId'))).toContain('Whole Foods')
+  })
+})
+
+describe('wholeFoodsPageUrl: the iPhone app’s way to Amazon', () => {
+  it('carries the whole list after the #, odd characters included', () => {
+    const items = [{ name: 'jalapeño & "lime" #1 50% off', quantity: '1½ lb' }]
+    const url = new URL(wholeFoodsPageUrl(items, 'https://app.test'))
+    expect(url.origin + url.pathname + url.search).toBe('https://app.test/whole-foods.html')
+    expect(decodeURIComponent(url.hash.slice(1))).toBe(amazonIngredients(items))
+  })
+
+  it('the page posts to the same Amazon address as the button', () => {
+    expect(fs.readFileSync('public/whole-foods.html', 'utf8')).toContain(`action="${WHOLE_FOODS_LIST_URL}"`)
   })
 })

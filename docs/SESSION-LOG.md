@@ -6,6 +6,18 @@ start clean: **Done** (with PR numbers) · **Verified** (what was checked, how) 
 
 ---
 
+## 2026-12-22 — iPhone app, phase 1 (PRD-010)
+
+**Done:** a Capacitor 8 iPhone app around the live website; Recipe Rhythm in the iPhone Share menu, landing in Forage; Send to Whole Foods works from inside the app; a GitHub Actions workflow that builds on PRs and, by hand, sends to TestFlight. Branch `claude/project-thread-2zcvsb`. No migration.
+
+**Verified:** Vitest 1203/1203, Playwright 15/15 (one new: the Whole Foods page), ESLint, `lint:ds`, build. All tabs checked at iPhone size with the notch and home-bar gaps simulated. The simulator build runs in CI on the PR.
+
+**Open / owed:** Matt: Apple and GitHub setup (`docs/ios-testflight.md`), first TestFlight build, phone check 1.7. Sharing itself hasn't run on a real iPhone.
+
+**Next:** the phone check, then the household AI cap before phase 2.
+
+---
+
 ## 2026-12-22 — The 7 failing Playwright tests
 
 **Done:** the tests' fake database now has `week_ready` and `week_changes`, and the two-phone handoff tests follow today's screens: her button reads "Waiting on Matt" until he taps "I'm done picking". Branch `claude/project-thread-xw4kc0`. Tests only; no app change, no migration.

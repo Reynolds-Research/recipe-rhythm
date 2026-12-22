@@ -44,6 +44,7 @@ No PRD phase shipped after `1e1177d`; `origin/main` has been unchanged since 202
 | PRD-007 | Mid-Period Leftovers | 📝 **Authored, no phase shipped** (verify against code before planning) | Plan Phase 1 |
 | PRD-008 | Shared Household & Calendar Planning | 🚧 **Phases 1 and 2 shipped** (2 on prod 2026-11-06, #229; ticked 2026-11-07). Phase 3 (Matt's nights): 3a data on prod (#236), 3b screens merged (#237), 3c two-account Playwright handoff passing | 3c: a real week on two phones (after Matt's trip); then phase 4 (retire the old flow) |
 | PRD-009 | Forage: add recipes as you find them | 🚧 **Phase 1 shipped** (#259). **Phase 2 built** (#260, not merged) | Sara's phone check (2.8) |
+| PRD-010 | The iPhone app | 🚧 **Phase 1 built** (PR pending, not on a phone yet) | Matt's Apple + GitHub setup, then the phone check (1.7) |
 
 **PRD-009 Phase 2 — The Forage tab** (PR #260): `src/pages/AddRecipe/` (Find → Check → Saved) adds a recipe from screenshots, her own words, a link or a photo, then plans it. `/api/analyze-recipe` returns a name and reads a description; `src/lib/recipeDraft.js` turns any source into one draft, kept on the phone until saved. `App.jsx` keeps the screen running, hidden, on other tabs, so a reading or save carries on. Tabs: Forage, Cookbook, Prep Table, Calendar; the app opens on the Prep Table; the Cookbook's + opens Forage. The Log screen and the old long form are gone; the `meals` table stays. No migration. Owed: 2.8, Sara's phone check.
 

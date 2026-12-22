@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { Capacitor } from '@capacitor/core'
 import GrocerySheet from '../GrocerySheet'
 import { WHOLE_FOODS_LIST_URL } from '../../../lib/amazonHandoff'
 
@@ -53,6 +54,20 @@ describe('GrocerySheet: Send to Whole Foods', () => {
     renderSheet({ items: ITEMS.map((i) => ({ ...i, assumed: false })) })
     await userEvent.setup().click(sendButton())
     expect(posted[0].names).toContain('cumin')
+  })
+
+  it('in the iPhone app, opens our stepping-stone page in Safari with the same list', async () => {
+    vi.spyOn(Capacitor, 'isNativePlatform').mockReturnValue(true)
+    const open = vi.spyOn(window, 'open').mockReturnValue(null)
+    renderSheet()
+    await userEvent.setup().click(sendButton())
+    const [url, target] = open.mock.calls[0]
+    expect(target).toBe('_blank')
+    expect(new URL(url).pathname).toBe('/whole-foods.html')
+    expect(JSON.parse(decodeURIComponent(new URL(url).hash.slice(1))).ingredients.map((i) => i.name))
+      .toEqual(['lean ground turkey', 'paper towels'])
+    expect(screen.getByText(/^Sent to Whole Foods at/)).toBeInTheDocument()
+    vi.restoreAllMocks()
   })
 
   it('says nothing is ordered yet', () => {
