@@ -36,7 +36,7 @@ start clean: **Done** (with PR numbers) · **Verified** (what was checked, how) 
 
 **Verified:** Playwright 14/14 (was 7/14), Vitest 1186/1186, ESLint on `e2e/`, build; independent reviewer PASS.
 
-**Open / owed:** the fake database doesn't write change notes (a swap after "I'm done picking"); it refuses that change and logs an error saying so. Playwright still runs only after a merge, not on PRs.
+**Open / owed:** the fake database doesn't write change notes (a swap after "I'm done picking"); it refuses that change and logs an error saying so. Playwright ran only after a merge, not on PRs (2026-12-23: `e2e.yml` now runs it on every PR).
 
 **Next:** Sara's phone check of Forage (criterion 2.8), then PRD-008 4b.
 
