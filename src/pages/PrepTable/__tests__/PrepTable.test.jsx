@@ -453,6 +453,14 @@ describe('add-ons on a recipe meal (Meal shapes, 2026-11-14)', () => {
     press(within(card).getByText('Penne alla Vodka'))
     await waitFor(() => expect(lifted()).toBe(true))
     fireEvent.mouseUp(document)
+
+    // After a real drag, dnd-kit swallows every click on the page for 50 ms (so letting go
+    // doesn't press what's underneath). The page is shared, so without this wait the next
+    // test's first click could vanish: "tick cooked" failed at random that way (2026-12-23).
+    const heard = vi.fn()
+    document.body.addEventListener('click', heard)
+    await waitFor(() => { fireEvent.click(document.body); expect(heard).toHaveBeenCalled() })
+    document.body.removeEventListener('click', heard)
   })
 
   it('offered only on a recipe, and not on past days', async () => {

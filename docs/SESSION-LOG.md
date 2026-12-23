@@ -6,6 +6,16 @@ start clean: **Done** (with PR numbers) · **Verified** (what was checked, how) 
 
 ---
 
+## 2026-12-23 — The Prep Table test that failed at random
+
+**Done:** "tick cooked, move to Maybe, remove" (`PrepTable.test.jsx`) no longer fails at random. An earlier test does a real drag; after one, dnd-kit ignores every click on the page for 50 ms, so the next test's first click sometimes vanished. The drag test now waits until clicks work again. No app change. Branch `claude/project-thread-jadw7e`.
+
+**Verified:** with that 50 ms stretched to 400 ms in the installed copy (since put back), the old test failed 3 of 3 runs and the fixed one passed 3 of 3.
+
+**Next:** unchanged (see `TASKS.md`).
+
+---
+
 ## 2026-12-22 — Monthly AI cap per household (ADR-006)
 
 **Done:** each household gets $2 of AI a month, all of them together $20; Matt and Sara's household is exempt but recorded. Every AI call goes through `api/_lib/aiBudget.js`; at a limit the app says when the AI is back and the rest keeps working. Migration `20261222000001_ai_monthly_cap.sql`. Branch `claude/project-thread-push7r`.
