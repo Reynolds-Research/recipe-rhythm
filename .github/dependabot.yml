@@ -13,10 +13,6 @@ updates:
     ignore:
       - dependency-name: "@capacitor/*"
         update-types: ["version-update:semver-major"]
-    # Capacitor stays on 8 until the repo is on Node 24 (CLAUDE.md).
-    ignore:
-      - dependency-name: "@capacitor/*"
-        update-types: ["version-update:semver-major"]
     groups:
       # react and react-dom must always be the exact same version (React
       # refuses to load otherwise). 7cebd16 bumped react alone and broke 27
