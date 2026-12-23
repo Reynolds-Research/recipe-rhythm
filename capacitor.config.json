@@ -1,5 +1,5 @@
 {
-  "appId": "dev.reciperhythm.app",
+  "appId": "com.recipe-rhythm",
   "appName": "Recipe Rhythm",
   "webDir": "dist",
   "server": {

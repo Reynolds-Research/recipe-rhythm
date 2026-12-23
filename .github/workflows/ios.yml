@@ -53,10 +53,10 @@ jobs:
           xcrun simctl boot "$PHONE"
           xcrun simctl bootstatus "$PHONE"
           xcrun simctl install "$PHONE" "$APP"
-          xcrun simctl launch "$PHONE" dev.reciperhythm.app
+          xcrun simctl launch "$PHONE" com.recipe-rhythm
           sleep 25
           xcrun simctl io "$PHONE" screenshot "$RUNNER_TEMP/iphone.png"
-          xcrun simctl spawn "$PHONE" launchctl list | grep dev.reciperhythm.app
+          xcrun simctl spawn "$PHONE" launchctl list | grep com.recipe-rhythm
       - name: Build for real iPhones, as TestFlight will
         env:
           TEAM_ID: ABCDE12345 # made up: the placeholder signature doesn't check it

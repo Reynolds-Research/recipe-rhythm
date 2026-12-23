@@ -6,12 +6,12 @@ GitHub's Mac builds, signs and uploads the app. You don't need Xcode. Setup is o
 
 ## Once: Apple
 
-1. [Identifiers](https://developer.apple.com/account/resources/identifiers/list): register the **App Group** `group.dev.reciperhythm.app`.
-2. Same page: register two **App IDs**, `dev.reciperhythm.app` and `dev.reciperhythm.app.share`. On each, turn on **App Groups** and pick the group from step 1.
-3. [App Store Connect](https://appstoreconnect.apple.com/apps): **+ → New App**, iOS, name "Recipe Rhythm", bundle ID `dev.reciperhythm.app`. App names are unique across the store, so you may need a variation. The name under the icon stays "Recipe Rhythm".
+1. [Identifiers](https://developer.apple.com/account/resources/identifiers/list): register the **App Group** `group.com.recipe-rhythm`.
+2. Same page: register two **App IDs**, `com.recipe-rhythm` and `com.recipe-rhythm.share`. On each, turn on **App Groups** and pick the group from step 1.
+3. [App Store Connect](https://appstoreconnect.apple.com/apps): **+ → New App**, iOS, name "Recipe Rhythm", bundle ID `com.recipe-rhythm`. App names are unique across the store, so you may need a variation. The name under the icon stays "Recipe Rhythm".
 4. [Users and Access → Integrations](https://appstoreconnect.apple.com/access/integrations/api): create a **Team Key** with the **Admin** role (creating the signing certificate needs it). Download the `.p8` file; Apple offers it only once. Note the Key ID and Issuer ID.
 
-The bundle ID can't change after step 3. To use a different one, change it first in `capacitor.config.json`, the Xcode project, both `.entitlements` files, `Info.plist` and `SharedMailbox.swift`.
+The bundle ID can't change after step 3. To use a different one, change it first in `capacitor.config.json`, the Xcode project, both `.entitlements` files, `Info.plist` and `SharedMailbox.swift`. An Android version would need its own ID without the hyphen; Android and Capacitor's Android setup refuse one.
 
 ## Once: GitHub
 

@@ -16,7 +16,7 @@ struct SharedItem: Codable {
 }
 
 enum SharedMailbox {
-    static let appGroup = "group.dev.reciperhythm.app"
+    static let appGroup = "group.com.recipe-rhythm"
 
     private static var folder: URL? {
         FileManager.default

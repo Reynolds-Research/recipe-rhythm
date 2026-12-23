@@ -17,7 +17,7 @@ xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
 
 APP="$OUT/Products/Applications/App.app"
 for bundle in "$APP" "$APP/PlugIns/ShareExtension.appex"; do
-  codesign -d --entitlements - --xml "$bundle" 2>/dev/null | grep -q "group.dev.reciperhythm.app" ||
+  codesign -d --entitlements - --xml "$bundle" 2>/dev/null | grep -q "group.com.recipe-rhythm" ||
     { echo "error: $bundle lost its App Group"; exit 1; }
 done
 echo "Archived, App Group present in the app and the Share menu entry."
