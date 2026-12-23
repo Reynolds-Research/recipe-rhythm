@@ -13,6 +13,10 @@ updates:
     ignore:
       - dependency-name: "@capacitor/*"
         update-types: ["version-update:semver-major"]
+    # Capacitor stays on 8 until the repo is on Node 24 (CLAUDE.md).
+    ignore:
+      - dependency-name: "@capacitor/*"
+        update-types: ["version-update:semver-major"]
     groups:
       # react and react-dom must always be the exact same version (React
       # refuses to load otherwise). 7cebd16 bumped react alone and broke 27
@@ -23,6 +27,13 @@ updates:
           - "react-dom"
           - "@types/react"
           - "@types/react-dom"
+      # The iPhone app's version is also written in ios/, by `npm run ios:sync`,
+      # which Dependabot can't run. So its PR fails the iPhone check until someone
+      # runs that and commits ios/. Kept apart so it can't hold up the rest
+      # (2026-12-23: it turned a PR of 23 updates red).
+      capacitor:
+        patterns:
+          - "@capacitor/*"
       # Everything else that's minor or patch arrives as ONE weekly PR. Separate
       # PRs all edit package-lock.json, so merging any one of them put the rest
       # into conflict (2026-10-30: 4 of 9 open Dependabot PRs went CONFLICTING
