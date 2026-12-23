@@ -16,6 +16,18 @@ start clean: **Done** (with PR numbers) · **Verified** (what was checked, how) 
 
 ---
 
+## 2026-12-22 — iPhone app, phase 1 (PRD-010)
+
+**Done:** a Capacitor 8 iPhone app around the live website; Recipe Rhythm in the iPhone Share menu, landing in Forage; Send to Whole Foods works from inside the app; a GitHub Actions workflow that builds on PRs and, by hand, sends to TestFlight. PR #265, branch `claude/project-thread-2zcvsb`. No migration.
+
+**Verified:** Vitest 1251/1251, Playwright 15/15 (one new: the Whole Foods page), ESLint, `lint:ds`, build. All tabs checked at iPhone size with the notch and home-bar gaps simulated. The simulator build runs in CI on the PR.
+
+**Open / owed:** Matt: Apple and GitHub setup (`docs/ios-testflight.md`), first TestFlight build, phone check 1.7. Sharing itself hasn't run on a real iPhone.
+
+**Next:** the phone check, then phase 2 (friends), once the AI cap is on prod.
+
+---
+
 ## 2026-12-22 — Monthly AI cap per household (ADR-006)
 
 **Done:** each household gets $2 of AI a month, all of them together $20; Matt and Sara's household is exempt but recorded. Every AI call goes through `api/_lib/aiBudget.js`; at a limit the app says when the AI is back and the rest keeps working. Migration `20261222000001_ai_monthly_cap.sql`. Branch `claude/project-thread-push7r`.
@@ -26,13 +38,15 @@ start clean: **Done** (with PR numbers) · **Verified** (what was checked, how) 
 
 **Next:** tick the item in `TASKS.md` once it is on prod.
 
+---
+
 ## 2026-12-22 — The 7 failing Playwright tests
 
 **Done:** the tests' fake database now has `week_ready` and `week_changes`, and the two-phone handoff tests follow today's screens: her button reads "Waiting on Matt" until he taps "I'm done picking". Branch `claude/project-thread-xw4kc0`. Tests only; no app change, no migration.
 
 **Verified:** Playwright 14/14 (was 7/14), Vitest 1186/1186, ESLint on `e2e/`, build; independent reviewer PASS.
 
-**Open / owed:** the fake database doesn't write change notes (a swap after "I'm done picking"); it refuses that change and logs an error saying so. Playwright still runs only after a merge, not on PRs.
+**Open / owed:** the fake database doesn't write change notes (a swap after "I'm done picking"); it refuses that change and logs an error saying so. Playwright ran only after a merge, not on PRs (2026-12-23: `e2e.yml` now runs it on every PR).
 
 **Next:** Sara's phone check of Forage (criterion 2.8), then PRD-008 4b.
 

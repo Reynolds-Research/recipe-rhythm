@@ -1,0 +1,118 @@
+name: iPhone app
+
+# Builds the iPhone app on one of GitHub's Macs, so nobody needs Xcode (PRD-010).
+#
+#   compile     on PRs that touch the iPhone project: does it still build, open
+#               and find the Share menu entry? Unsigned, no secrets.
+#   testflight  only when started by hand from the Actions tab, on main: builds
+#               the real app and sends it to TestFlight.
+#
+# This repo is public. The key lives in a GitHub "environment" named testflight
+# that only main can open, never in a file, so a branch with an edited copy of
+# this workflow can't read it. docs/ios-testflight.md says how to set it up.
+
+on:
+  pull_request:
+    branches: [main]
+    paths: ["ios/**", "capacitor.config.json", "package.json", "public/offline.html", "scripts/ios-archive.sh", ".github/workflows/ios.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # The app shows the live website, so this bundled copy is never used to sign in.
+  VITE_SUPABASE_URL: http://localhost:54321
+  VITE_SUPABASE_ANON_KEY: ci-placeholder-anon-key
+
+jobs:
+  compile:
+    if: github.event_name == 'pull_request'
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run ios:sync
+      - name: The synced project matches what is committed
+        run: git diff --exit-code -- ios
+      - name: Build for the simulator
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/build" \
+            CODE_SIGN_IDENTITY=- build | grep -E "error:|warning: .*App/|BUILD" ; exit "${PIPESTATUS[0]}"
+      - name: Open it on a simulated iPhone and take a picture
+        run: |
+          APP="$RUNNER_TEMP/build/Build/Products/Debug-iphonesimulator/App.app"
+          test -d "$APP/PlugIns/ShareExtension.appex"
+          PHONE=$(xcrun simctl list devices available -j | python3 -c "import json,sys; print(next(d['udid'] for r in json.load(sys.stdin)['devices'].values() for d in r if d['name'].startswith('iPhone')))")
+          xcrun simctl boot "$PHONE"
+          xcrun simctl bootstatus "$PHONE"
+          xcrun simctl install "$PHONE" "$APP"
+          xcrun simctl launch "$PHONE" com.recipe-rhythm
+          sleep 25
+          xcrun simctl io "$PHONE" screenshot "$RUNNER_TEMP/iphone.png"
+          xcrun simctl spawn "$PHONE" launchctl list | grep com.recipe-rhythm
+      - name: Build for real iPhones, as TestFlight will
+        env:
+          TEAM_ID: ABCDE12345 # made up: the placeholder signature doesn't check it
+        run: scripts/ios-archive.sh "$RUNNER_TEMP/App.xcarchive"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: iphone-screenshot
+          path: ${{ runner.temp }}/iphone.png
+
+  testflight:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    environment: testflight
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run ios:sync
+      - name: Build
+        env:
+          TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+        run: scripts/ios-archive.sh "$RUNNER_TEMP/App.xcarchive" "$GITHUB_RUN_NUMBER"
+      - name: Send to TestFlight
+        # The key exists only during this step, after everyone else's code (npm) has run.
+        # This log is public, so names and emails from the certificate are masked.
+        env:
+          TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+          KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          KEY_P8: ${{ secrets.APP_STORE_CONNECT_KEY_P8 }}
+        run: |
+          set -o pipefail
+          for name in TEAM_ID KEY_ID ISSUER_ID KEY_P8; do
+            if [ -z "${!name}" ]; then echo "::error::$name is missing. See docs/ios-testflight.md."; exit 1; fi
+          done
+          (umask 077; printf '%s\n' "$KEY_P8" > "$RUNNER_TEMP/key.p8")
+          cat > "$RUNNER_TEMP/export.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>$TEAM_ID</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+          </dict></plist>
+          PLIST
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/export.plist" -exportPath "$RUNNER_TEMP/export" \
+            -allowProvisioningUpdates -authenticationKeyPath "$RUNNER_TEMP/key.p8" \
+            -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER_ID" 2>&1 |
+            sed -E 's/[^ "]+@[^ "]+/[email]/g; s/(Apple|iPhone) (Distribution|Development): [^"]+/\1 \2: [name]/g'
+      - name: Remove the key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/key.p8"

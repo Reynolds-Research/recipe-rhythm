@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 // PRD-009 phase 2: the tabs and how they lead to each other. Pages are stubbed.
@@ -11,10 +11,12 @@ vi.mock('../lib/supabase', () => ({
     },
   },
 }))
+const sharing = vi.hoisted(() => ({ send: null }))
+vi.mock('../lib/nativeApp', () => ({ onSharedRecipe: (fn) => { sharing.send = fn; return () => {} } }))
 vi.mock('../pages/PrepTable', () => ({ default: () => <p>the prep table</p> }))
 vi.mock('../pages/AddRecipe', () => ({
-  default: ({ active, onOpenRecipe }) => (
-    <><button onClick={() => onOpenRecipe('r1')}>open r1</button><input aria-label="half-typed" data-active={active} /></>
+  default: ({ active, onOpenRecipe, shared, onSharedDone }) => (
+    <>{shared && <button onClick={onSharedDone}>shared {shared.url}</button>}<button onClick={() => onOpenRecipe('r1')}>open r1</button><input aria-label="half-typed" data-active={active} /></>
   ),
 }))
 vi.mock('../pages/Vault', () => ({
@@ -63,5 +65,15 @@ describe('App tabs', () => {
     await user.click(forage)
     expect(screen.getByLabelText('half-typed')).toBeVisible()
     expect(screen.getByLabelText('half-typed')).toHaveValue('tac')
+  })
+
+  it('something shared from another app opens Forage with it, once', async () => {
+    render(<App />)
+    await screen.findByText('the prep table')
+    act(() => sharing.send({ kind: 'link', url: 'https://a.com' }))
+    const item = screen.getByRole('button', { name: 'shared https://a.com' })
+    expect(item).toBeVisible()
+    await userEvent.setup().click(item)
+    expect(screen.queryByRole('button', { name: /^shared/ })).toBeNull()
   })
 })

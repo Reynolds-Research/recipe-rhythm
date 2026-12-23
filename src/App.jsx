@@ -3,6 +3,7 @@ import { BookOpen, CirclePlus, Loader2, Menu, CalendarDays } from 'lucide-react'
 import ChefKnife from './components/ChefKnife'
 import { supabase } from './lib/supabase'
 import { clearHouseholdCache } from './lib/household'
+import { onSharedRecipe } from './lib/nativeApp'
 import Auth from './components/Auth'
 import AddRecipe from './pages/AddRecipe'
 import PrepTable from './pages/PrepTable'
@@ -21,6 +22,7 @@ export default function App() {
   const [page, setPage]               = useState('brainstorm')
   const [addOpened, setAddOpened]     = useState(false)
   const [menuOpen, setMenuOpen]       = useState(false)
+  const [shared, setShared]           = useState(null) // from the iPhone Share menu, for Forage
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
@@ -34,6 +36,22 @@ export default function App() {
     })
     return () => subscription.unsubscribe()
   }, [])
+
+  // Wait for sign-in before collecting: until then it stays safe in the iPhone app.
+  const signedInId = session?.user.id
+  useEffect(() => {
+    if (!signedInId) return
+    const stop = onSharedRecipe((item) => {
+      setShared(item)
+      setMenuOpen(false)
+      setAddOpened(true)
+      setPage('add')
+    })
+    return () => {
+      stop()
+      setShared(null) // signed out: the next person isn't offered it
+    }
+  }, [signedInId])
 
   if (loadingSession) {
     return <div className="min-h-screen bg-cream-50 flex items-center justify-center"><Loader2 className="animate-spin text-brand-500" size={32} /></div>
@@ -90,7 +108,7 @@ export default function App() {
             being read or saved isn't interrupted. */}
         {addOpened && (
           <div hidden={page !== 'add'}>
-            <AddRecipe key={userId} userId={userId} active={page === 'add'} onOpenRecipe={openRecipe} />
+            <AddRecipe key={userId} userId={userId} active={page === 'add'} onOpenRecipe={openRecipe} shared={shared} onSharedDone={() => setShared(null)} />
           </div>
         )}
       </main>

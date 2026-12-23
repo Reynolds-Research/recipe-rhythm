@@ -1,5 +1,6 @@
+import { useState } from 'react'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, within, act } from '@testing-library/react'
+import { render, screen, within, act, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 // PRD-009 phase 2: Find → Check → Saved. The AI read, the Cookbook save and
@@ -428,5 +429,63 @@ describe('Saved', () => {
     expect(await screen.findByText('Skillet Gnocchi is on the Maybe list')).toBeInTheDocument()
     expect(addMeal).toHaveBeenLastCalledWith({ fake: true }, 'u1', { plannedOn: null, name: 'Skillet Gnocchi', vaultId: 'new-1', position: 0 })
     expect(screen.queryByRole('alert')).toBeNull()
+  })
+})
+
+// The iPhone app's Share menu (PRD-010). App holds the shared item until it's taken.
+describe('Shared from another app', () => {
+  function Shared({ item }) {
+    const [shared, setShared] = useState(item)
+    return <AddRecipe userId="u1" onOpenRecipe={onOpenRecipe} shared={shared} onSharedDone={() => setShared(null)} />
+  }
+
+  it('a link is read straight away and lands on Check', async () => {
+    readIngredients.mockResolvedValue(result({ source: 'page' }))
+    render(<Shared item={{ kind: 'link', url: 'https://a.com/gnocchi' }} />)
+    expect(await screen.findByText('Does this look right?')).toBeInTheDocument()
+    expect(readIngredients).toHaveBeenCalledTimes(1)
+    expect(readIngredients).toHaveBeenCalledWith(expect.objectContaining({ url: 'https://a.com/gnocchi', readPage: true }))
+  })
+
+  it('pictures and words are read too', async () => {
+    const view = render(<Shared item={{ kind: 'images', files: [file('a.jpg'), file('b.jpg')] }} />)
+    await screen.findByText('Does this look right?')
+    expect(readIngredients.mock.calls[0][0].images).toHaveLength(2)
+    view.unmount()
+    localStorage.clear()
+    render(<Shared item={{ kind: 'words', text: 'Gnocchi, tomatoes' }} />)
+    await screen.findByText('Does this look right?')
+    expect(readIngredients).toHaveBeenLastCalledWith({ description: 'Gnocchi, tomatoes' })
+  })
+
+  it('partway through another recipe, she is asked first; keeping it reads nothing', async () => {
+    const first = show()
+    await toCheck()
+    await user.type(screen.getByLabelText('Name'), ' Two')
+    first.unmount()
+    readIngredients.mockClear()
+    render(<Shared item={{ kind: 'link', url: 'https://a.com' }} />)
+    expect(screen.getByRole('region', { name: 'Shared recipe' })).toBeInTheDocument()
+    await user.click(button('Keep this one'))
+    expect(screen.queryByRole('region', { name: 'Shared recipe' })).toBeNull()
+    expect(screen.getByLabelText('Name')).toHaveValue('Skillet Gnocchi Two')
+    expect(readIngredients).not.toHaveBeenCalled()
+  })
+
+  it('partway through another recipe, reading the new one replaces it', async () => {
+    const first = show()
+    await toCheck()
+    first.unmount()
+    readIngredients.mockResolvedValue(result({ source: 'page', components: { name: 'Tomato Soup' } }))
+    render(<Shared item={{ kind: 'link', url: 'https://a.com' }} />)
+    await user.click(button('Read the new one'))
+    await waitFor(() => expect(screen.getByLabelText('Name')).toHaveValue('Tomato Soup'))
+    expect(screen.queryByRole('region', { name: 'Shared recipe' })).toBeNull()
+  })
+
+  it('pictures with no recipe in them say so', async () => {
+    readIngredients.mockResolvedValue(null)
+    render(<Shared item={{ kind: 'images', files: [file('cat.jpg')] }} />)
+    expect(await screen.findByRole('alert')).toHaveTextContent('Couldn’t find an ingredient list')
   })
 })

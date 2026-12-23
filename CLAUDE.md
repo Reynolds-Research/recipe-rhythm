@@ -16,6 +16,7 @@ The app has three primary user-facing surfaces:
 - **Frontend:** React 19.2, Vite 8, Tailwind CSS 4.3, lucide-react, framer-motion, react-modal-sheet, @dnd-kit/core + @dnd-kit/sortable
 - **Backend:** Supabase (DB + Auth + Storage) with owner-scoped RLS on every table; local Express proxy at `api-server.mjs`; Vercel serverless mirror at `api/` (keep both in sync)
 - **AI:** `@anthropic-ai/sdk` 0.93. Endpoints: `/api/analyze-recipe` (Sonnet 4.6) for recipe parsing; `/api/swap-suggestions`, `/api/grocery-list`, `/api/classify-ingredients`, `/api/normalize-meal-name` (all Haiku 4.5). Each Express route in `api-server.mjs` has a Vercel mirror in `api/` — keep both in sync.
+- **iPhone app (PRD-010):** Capacitor 8 (`ios/`, `capacitor.config.json`) framing the live website, so web merges reach phones without a new build; `src/lib/nativeApp.js` holds what differs inside it. Keep `@capacitor/*` on 8 until the repo is on Node 24.
 - **Testing:** Vitest 4 + React Testing Library + `@testing-library/user-event` (unit/integration); Playwright (e2e)
 - **Routing:** `App.jsx` uses `page` state + conditional rendering inside a single `react-router-dom` catch-all route (the public share route was retired in PRD-008 phase 4).
 - **No TypeScript.** JS only.
@@ -54,6 +55,8 @@ When working on a feature, **read the relevant PRD first**. Do not invent requir
 5. [PRD-005 — Mobile UX, Spacing & Typography](docs/prds/PRD-005-mobile-ux-spacing-typography.md) — hygiene only; owns the `lint:ds` guardrail.
 6. [PRD-006 — Structured Ingredients & Household Scaling](docs/prds/PRD-006-structured-ingredients-and-household-scaling.md)
 7. [PRD-007 — Mid-Period Leftovers](docs/prds/PRD-007-mid-period-leftovers.md)
+
+Later: PRD-008 (household and calendar), PRD-009 (Forage), [PRD-010 — The iPhone app](docs/prds/PRD-010-iphone-app.md).
 
 What has shipped per phase is in `docs/STATUS.md` — never in this file, so it can't go stale here.
 

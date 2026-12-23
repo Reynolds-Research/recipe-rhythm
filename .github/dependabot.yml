@@ -9,6 +9,10 @@ updates:
     directory: "/" # Location of package manifests
     schedule:
       interval: "weekly"
+    # Capacitor 9 needs Node 24 and Xcode 27 (PRD-010); move by hand, all three together.
+    ignore:
+      - dependency-name: "@capacitor/*"
+        update-types: ["version-update:semver-major"]
     groups:
       # react and react-dom must always be the exact same version (React
       # refuses to load otherwise). 7cebd16 bumped react alone and broke 27

@@ -102,6 +102,15 @@ _Spec: [`docs/prds/PRD-009-forage-add-recipes.md`](docs/prds/PRD-009-forage-add-
 - [x] ~~**7 Playwright tests fail on `main`**~~ ✅ _(2026-12-22, branch `claude/project-thread-xw4kc0`: the fake database knows both tables; two handoff tests also now follow "Waiting on Matt" and "I'm done picking", which #255 added. 14/14 pass.)_ — P2. `handoff-two-accounts.spec.js` (3) and `lockout-explorer-new.spec.js` (4): the fake database (`e2e/support/fakeSupabase.js`) doesn't know `week_ready` and `week_changes`, added with "Who's ready" (#255). Playwright runs only after a merge to `main` (`e2e.yml`), not on PRs, so nobody saw. Effort: S.
   - **Done when:** the full Playwright suite passes.
 
+## 📱 iPhone app (PRD-010)
+
+_Spec: [`docs/prds/PRD-010-iphone-app.md`](docs/prds/PRD-010-iphone-app.md). TestFlight steps: [`docs/ios-testflight.md`](docs/ios-testflight.md). No migration in phase 1._
+
+- [ ] **Phase 1 · On Matt's and Sara's phones** — the live website in a Capacitor frame, plus Recipe Rhythm in the iPhone Share menu. _(Built 2026-12-22, PR #265; Apple and GitHub setup and the phone check 1.7 owed.)_
+  - **Done when:** PRD-010 criteria 1.1–1.6 are checked, and 1.7 is done on a real iPhone.
+- [ ] **Phase 2 · Ready for friends** — account deletion, AI permission, privacy policy, sign-in wording, public link. After the household AI cap. Split before starting: account deletion is its own session.
+  - **Done when:** PRD-010 criteria 2.1–2.6 are met.
+
 ## 🍝 Meal shapes (recipe + add-ons) — from her feedback, 2026-11-05
 
 Her planned meals come in three shapes: a whole recipe, a set of simple parts, or a recipe plus an add-on ("Penne alla Vodka + shrimp"). Decided: keep it subtle. A planned meal stays a name plus an optional link to one recipe; add-ons are plain text on the planned meal, never cookbook entries, no component records, no meal-builder screen.

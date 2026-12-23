@@ -1,17 +1,32 @@
 name: E2E Tests
+
+# Clicks through the app in a real browser against a fake database
+# (e2e/support/fakeSupabase.js). Runs on every PR, so a break shows up before
+# the merge, and again on main. Free: no AI calls, no secrets.
+
 on:
   workflow_dispatch: # This enables the manual "Run workflow" button
+  pull_request:
+    branches: [main]
   push:
     branches: [main]
+
+# A new push to a PR cancels that PR's older run.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: npm install
-      - run: npx playwright install --with-deps
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      # playwright.config.js only uses Chromium.
+      - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e

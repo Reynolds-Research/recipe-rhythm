@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Check, ShoppingBag } from 'lucide-react'
-import { WHOLE_FOODS_LIST_URL, amazonIngredients } from '../../lib/amazonHandoff'
+import { WHOLE_FOODS_LIST_URL, amazonIngredients, wholeFoodsPageUrl } from '../../lib/amazonHandoff'
+import { isNativeApp } from '../../lib/nativeApp'
 
 // Which list was sent, and when. Kept on this phone because Amazon opens over
 // the app and the phone may close it meanwhile; without this she would come
@@ -38,12 +39,19 @@ function sentWhen(at) {
  * One form for both looks, on purpose: if React swapped the form out as it is
  * being sent, the browser would drop the send.
  *
+ * In the iPhone app a form can't leave for Safari with its contents, so there
+ * the list goes through our own page (wholeFoodsPageUrl) instead.
+ *
  * Mount with key={listId}, so a new list starts unsent.
  */
 export default function WholeFoodsBar({ listId, items, disabled = false }) {
   const [sentAt, setSentAt] = useState(() => readSentAt(listId))
 
-  const onSubmit = () => {
+  const onSubmit = (e) => {
+    if (isNativeApp()) {
+      e.preventDefault()
+      window.open(wholeFoodsPageUrl(items), '_blank')
+    }
     const now = new Date()
     saveSentAt(listId, now)
     setSentAt(now)
