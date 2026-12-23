@@ -6,6 +6,18 @@ start clean: **Done** (with PR numbers) · **Verified** (what was checked, how) 
 
 ---
 
+## 2026-12-23 — iPhone packages moved to Capacitor 8.7.2 together
+
+**Done:** `@capacitor/core`, `cli` and `ios` 8.5.3 → 8.7.2, plus the matching version in `ios/` (from `npm run ios:sync`). This brings `tar` 8.1.12, the security fix Dependabot's PR #270 wanted; #270 moved only `cli`, which would have left the three on different versions. Removed a duplicated `ignore:` block from `.github/dependabot.yml` (added by mistake in #267; harmless). Branch `claude/project-thread-jadw7e`.
+
+**Verified:** lint, 1,257 unit tests and build pass, alone and with Dependabot's #271; 15 of 15 Playwright tests pass with both. The iPhone build is checked by the PR's `compile` job.
+
+**Owed:** phones keep the old version until the next TestFlight build.
+
+**Next:** unchanged (see `TASKS.md`).
+
+---
+
 ## 2026-12-23 — Two tests that failed at random
 
 **Done:** "tick cooked, move to Maybe, remove" (`PrepTable.test.jsx`) no longer fails at random. An earlier test does a real drag; after one, dnd-kit ignores every click on the page for 50 ms, so the next test's first click sometimes vanished. The drag test now waits until clicks work again. "something shared from another app…" (`App.tabs.test.jsx`) could share before the new page was listening, so the item went to the previous test's closed page; it now waits for the listener. No app change. Branch `claude/project-thread-jadw7e`.
