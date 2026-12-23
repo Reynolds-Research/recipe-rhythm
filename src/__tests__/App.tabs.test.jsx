@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { act, render, screen, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 // PRD-009 phase 2: the tabs and how they lead to each other. Pages are stubbed.
@@ -34,7 +34,7 @@ vi.mock('../components/InstallPrompt', () => ({ default: () => null }))
 import App from '../App'
 
 describe('App tabs', () => {
-  beforeEach(() => sessionStorage.clear())
+  beforeEach(() => { sessionStorage.clear(); sharing.send = null })
 
   it('opens on the Prep Table, with tabs in the order things happen and no Log', async () => {
     render(<App />)
@@ -70,6 +70,8 @@ describe('App tabs', () => {
   it('something shared from another app opens Forage with it, once', async () => {
     render(<App />)
     await screen.findByText('the prep table')
+    // The page can be on screen a moment before this App starts listening for shares.
+    await waitFor(() => expect(sharing.send).not.toBeNull())
     act(() => sharing.send({ kind: 'link', url: 'https://a.com' }))
     const item = screen.getByRole('button', { name: 'shared https://a.com' })
     expect(item).toBeVisible()

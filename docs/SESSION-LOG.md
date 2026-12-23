@@ -6,11 +6,11 @@ start clean: **Done** (with PR numbers) · **Verified** (what was checked, how) 
 
 ---
 
-## 2026-12-23 — The Prep Table test that failed at random
+## 2026-12-23 — Two tests that failed at random
 
-**Done:** "tick cooked, move to Maybe, remove" (`PrepTable.test.jsx`) no longer fails at random. An earlier test does a real drag; after one, dnd-kit ignores every click on the page for 50 ms, so the next test's first click sometimes vanished. The drag test now waits until clicks work again. No app change. Branch `claude/project-thread-jadw7e`.
+**Done:** "tick cooked, move to Maybe, remove" (`PrepTable.test.jsx`) no longer fails at random. An earlier test does a real drag; after one, dnd-kit ignores every click on the page for 50 ms, so the next test's first click sometimes vanished. The drag test now waits until clicks work again. "something shared from another app…" (`App.tabs.test.jsx`) could share before the new page was listening, so the item went to the previous test's closed page; it now waits for the listener. No app change. Branch `claude/project-thread-jadw7e`.
 
-**Verified:** with that 50 ms stretched to 400 ms in the installed copy (since put back), the old test failed 3 of 3 runs and the fixed one passed 3 of 3.
+**Verified:** with that 50 ms stretched to 400 ms in the installed copy (since put back), the old test failed 3 of 3 runs and the fixed one passed 3 of 3. Sharing test: with the leftover listener cleared, 2 of 91 runs failed with "send is not a function" (nothing listening yet); with the wait, 0 of 79.
 
 **Next:** unchanged (see `TASKS.md`).
 
