@@ -6,6 +6,18 @@ start clean: **Done** (with PR numbers) · **Verified** (what was checked, how) 
 
 ---
 
+## 2026-12-22 — iPhone app, phase 1 (PRD-010)
+
+**Done:** a Capacitor 8 iPhone app around the live website; Recipe Rhythm in the iPhone Share menu, landing in Forage; Send to Whole Foods works from inside the app; a GitHub Actions workflow that builds on PRs and, by hand, sends to TestFlight. PR #265, branch `claude/project-thread-2zcvsb`. No migration.
+
+**Verified:** Vitest 1251/1251, Playwright 15/15 (one new: the Whole Foods page), ESLint, `lint:ds`, build. All tabs checked at iPhone size with the notch and home-bar gaps simulated. The simulator build runs in CI on the PR.
+
+**Open / owed:** Matt: Apple and GitHub setup (`docs/ios-testflight.md`), first TestFlight build, phone check 1.7. Sharing itself hasn't run on a real iPhone.
+
+**Next:** the phone check, then phase 2 (friends), once the AI cap is on prod.
+
+---
+
 ## 2026-12-22 — Monthly AI cap per household (ADR-006)
 
 **Done:** each household gets $2 of AI a month, all of them together $20; Matt and Sara's household is exempt but recorded. Every AI call goes through `api/_lib/aiBudget.js`; at a limit the app says when the AI is back and the rest keeps working. Migration `20261222000001_ai_monthly_cap.sql`. Branch `claude/project-thread-push7r`.
@@ -15,6 +27,8 @@ start clean: **Done** (with PR numbers) · **Verified** (what was checked, how) 
 **Open / owed:** Matt applies the migration on prod and runs the verify (7/7), then merges. Until it is applied, AI is not capped.
 
 **Next:** tick the item in `TASKS.md` once it is on prod.
+
+---
 
 ## 2026-12-22 — The 7 failing Playwright tests
 

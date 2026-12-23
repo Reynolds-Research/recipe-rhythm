@@ -26,9 +26,13 @@ import SavedStep from './SavedStep'
  * spot. The draft is also kept on the phone, for when iOS closes the app while
  * she's in Instagram.
  *
- * @param {{ userId: string, active?: boolean, onOpenRecipe: (id: string) => void }} props
+ * `shared` is something she sent from the iPhone Share menu (readShared in
+ * src/lib/nativeApp.js). It's read right away, unless she's partway through
+ * another recipe: then she's asked first, so nothing she typed is lost.
+ *
+ * @param {{ userId: string, active?: boolean, onOpenRecipe: (id: string) => void, shared?: object | null, onSharedDone?: () => void }} props
  */
-export default function AddRecipe({ userId, active = true, onOpenRecipe }) {
+export default function AddRecipe({ userId, active = true, onOpenRecipe, shared = null, onSharedDone }) {
   const { recipes, addRecipe, extrasByCategory, addExtra, refresh } = useVault(userId)
   const { trigger } = useHaptics()
 
@@ -76,7 +80,8 @@ export default function AddRecipe({ userId, active = true, onOpenRecipe }) {
     if (onScreen.current) window.scrollTo?.(0, 0)
   }
 
-  const read = async (makeDraft) => {
+  // `fresh`: a different recipe, so what belonged to the last one goes too.
+  const read = async (makeDraft, { fresh = false } = {}) => {
     const seq = ++readSeq.current
     setReading(true)
     setError(null)
@@ -84,9 +89,11 @@ export default function AddRecipe({ userId, active = true, onOpenRecipe }) {
     if (seq !== readSeq.current) return
     setReading(false)
     if (!result.ok) {
+      if (step === 'words') setStep('find') // the only one of the two that shows errors
       setError(result.message)
       return
     }
+    if (fresh) setPhoto(null)
     saveDraft(userId, result.draft)
     // A name the reader gave needs no spelling check; one she typed does.
     if (result.draft.name !== draft?.name) setReadName(result.message ? null : result.draft.name)
@@ -99,6 +106,24 @@ export default function AddRecipe({ userId, active = true, onOpenRecipe }) {
     readSeq.current++
     setReading(false)
   }
+
+  const readSharedItem = () => {
+    onSharedDone?.()
+    setWords(shared.kind === 'words' ? shared.text : '')
+    read(() => ({
+      images: () => draftFromScreenshots(shared.files),
+      link: () => draftFromLink(shared.url),
+      words: () => draftFromWords(shared.text),
+    })[shared.kind](), { fresh: true })
+  }
+
+  const midRecipe = step === 'check' || step === 'words'
+  const freeToRead = !reading && !busy && !midRecipe
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (shared && freeToRead) readSharedItem()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shared, freeToRead])
 
   const changeDraft = (patch) => {
     const next = { ...draft, ...patch }
@@ -193,6 +218,15 @@ export default function AddRecipe({ userId, active = true, onOpenRecipe }) {
           </div>
         ) : (
           <>
+            {shared && midRecipe && (
+              <div role="region" aria-label="Shared recipe" className="card mb-5 space-y-3">
+                <p className="body-text">You shared another recipe. Reading it replaces this one, which isn’t saved yet.</p>
+                <button type="button" onClick={readSharedItem} disabled={busy} className="btn-primary">Read the new one</button>
+                <div className="text-center">
+                  <button type="button" onClick={onSharedDone} className="btn-text">Keep this one</button>
+                </div>
+              </div>
+            )}
             {step === 'find' && (
               <FindStep
                 error={error}

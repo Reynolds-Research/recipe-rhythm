@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Generates PWA icons from public/logo-source.svg using sharp.
-// Outputs: public/icons/{pwa-192x192,pwa-512x512,pwa-512x512-maskable,apple-touch-icon}.png
+// Outputs: public/icons/{pwa-192x192,pwa-512x512,pwa-512x512-maskable,apple-touch-icon}.png,
+// plus the iPhone app's icon and launch picture (ios/App/App/Assets.xcassets)
 //
 // Usage: npm run icons
 //   sharp is installed as a devDependency; if somehow missing the script will
@@ -71,7 +72,18 @@ async function run() {
     console.log(`  ✓  ${name}  (${size}×${size}${maskable ? ', maskable' : ''})`)
   }
 
-  console.log(`\nIcons written to public/icons/`)
+  // iPhone app. Apple rounds the corners itself and refuses icons with transparency.
+  const assets = path.join(rootDir, 'ios/App/App/Assets.xcassets')
+  await sharp(Buffer.from(buildSvg(1024, true))).flatten({ background: '#D74520' }).removeAlpha()
+    .png().toFile(path.join(assets, 'AppIcon.appiconset/AppIcon-512@2x.png'))
+  const mark = await sharp(Buffer.from(buildSvg(480))).png().toBuffer()
+  const splash = await sharp({ create: { width: 2732, height: 2732, channels: 3, background: '#FAF9F6' } })
+    .composite([{ input: mark, gravity: 'center' }]).png().toBuffer()
+  for (const suffix of ['', '-1', '-2']) {
+    await writeFile(path.join(assets, `Splash.imageset/splash-2732x2732${suffix}.png`), splash)
+  }
+
+  console.log(`\nIcons written to public/icons/ and the iPhone app`)
 }
 
 run().catch(err => { console.error(err); process.exit(1) })

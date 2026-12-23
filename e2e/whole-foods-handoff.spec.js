@@ -73,3 +73,21 @@ test('Send to Whole Foods: in view while the list scrolls, posts the list, then 
   const [second] = await Promise.all([context.waitForEvent('page'), page.getByRole('button', { name: 'Send again' }).tap()])
   await expect(second.getByText('Fake Amazon')).toBeVisible()
 })
+
+// The iPhone app can't hand Safari a form, only an address (PRD-010).
+test('the stepping-stone page posts the list it was given, and says so when there is none', async ({ page }) => {
+  const posts = []
+  await page.route('https://www.amazon.com/**', (route) => {
+    posts.push(route.request())
+    return route.fulfill({ contentType: 'text/html', body: '<h1>Fake Amazon</h1>' })
+  })
+  const list = JSON.stringify({ ingredients: [{ name: 'jalapeño & lime', quantityList: [{ unit: 'count', amount: 2 }] }] })
+  await page.goto(`/whole-foods.html#${encodeURIComponent(list)}`)
+  await expect(page.getByText('Fake Amazon')).toBeVisible()
+  expect(posts[0].method()).toBe('POST')
+  expect(new URLSearchParams(posts[0].postData()).get('ingredients')).toBe(list)
+
+  await page.goto('/whole-foods.html')
+  await expect(page.getByText(/There’s no list here/)).toBeVisible()
+  expect(posts).toHaveLength(1)
+})
