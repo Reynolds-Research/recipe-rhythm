@@ -1,7 +1,7 @@
-// Asks App Store Connect what the TestFlight key can see, before Xcode uses it.
+// Asks App Store Connect what the TestFlight key can see, after an upload fails.
 // Xcode's own messages ("Authentication failed", "Error Downloading App
-// Information") don't say what is wrong; these do. Run by scripts/ios-upload.sh,
-// which sets KEY_FILE, KEY_ID and ISSUER_ID.
+// Information") don't say what is wrong; these do. Run by .github/workflows/ios.yml:
+//   KEY_ID=… ISSUER_ID=… node scripts/ios-check-key.mjs <key.p8>
 // That log is public, so this prints findings only, never what Apple sent back.
 import crypto from 'node:crypto'
 import fs from 'node:fs'
@@ -37,7 +37,8 @@ export async function checkKey(get, appId) {
       problems.push(`The App ID ${id} is not registered (step 2 under "Once: Apple").`)
       continue
     }
-    // This says only whether App Groups is on. ios-sign.mjs sees which one is picked.
+    // Xcode reports this one as "Authentication failed". Apple doesn't say here
+    // which group is picked, only whether App Groups is on.
     const abilities = await get(`/bundleIds/${registered.id}/bundleIdCapabilities`)
     if (abilities.status === 200 && !abilities.data.some((entry) => entry.attributes.capabilityType === 'APP_GROUPS')) {
       problems.push(`App Groups is off for the App ID ${id}. Turn it on and pick group.${appId} (step 2 under "Once: Apple").`)
@@ -55,31 +56,22 @@ export async function checkKey(get, appId) {
   return problems
 }
 
-// Talks to App Store Connect as the key: apple('GET', '/apps') and so on.
-export function appleClient() {
-  const token = makeToken({
-    key: fs.readFileSync(process.env.KEY_FILE, 'utf8'),
-    keyId: process.env.KEY_ID,
-    issuerId: process.env.ISSUER_ID,
-  })
-  return async (method, path, data) => {
-    const response = await fetch(API + path, {
-      method,
-      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-      body: data && JSON.stringify({ data }),
-    })
-    const body = await response.json().catch(() => ({}))
-    return { status: response.status, data: body.data ?? [], code: body.errors?.[0]?.code }
-  }
-}
-
 async function main() {
-  const apple = appleClient()
+  const token = makeToken({
+    key: fs.readFileSync(process.argv[2], 'utf8'),
+    keyId: process.env.KEY_ID.trim(),
+    issuerId: process.env.ISSUER_ID.trim(),
+  })
+  const get = async (path) => {
+    const response = await fetch(API + path, { headers: { Authorization: `Bearer ${token}` } })
+    const body = await response.json().catch(() => ({}))
+    return { status: response.status, data: body.data ?? [] }
+  }
   const { appId } = JSON.parse(fs.readFileSync('capacitor.config.json', 'utf8'))
-  const problems = await checkKey((path) => apple('GET', path), appId)
+  const problems = await checkKey(get, appId)
   for (const problem of problems) console.log(`::error::${problem} See docs/ios-testflight.md.`)
   if (problems.length > 0) process.exit(1)
-  console.log('Key check finished: no problem found.')
+  console.log(`Key check finished: no problem found. It can't see whether group.${appId} is the group picked on each App ID.`)
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
