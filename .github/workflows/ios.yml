@@ -57,6 +57,16 @@ jobs:
           sleep 25
           xcrun simctl io "$PHONE" screenshot "$RUNNER_TEMP/iphone.png"
           xcrun simctl spawn "$PHONE" launchctl list | grep com.recipe-rhythm
+      - name: Try the signing keychain with a made-up certificate
+        run: |
+          WORK=$(mktemp -d)
+          openssl req -x509 -newkey rsa:2048 -nodes -keyout "$WORK/pkcs8.pem" -outform DER -out "$WORK/signing.cer" \
+            -subj "/CN=Practice" -days 1 -addext "keyUsage=critical,digitalSignature" -addext "extendedKeyUsage=critical,codeSigning"
+          node -e 'const c=require("crypto"),f=require("fs"),d=process.argv[1];f.writeFileSync(d+"/signing.pem",c.createPrivateKey(f.readFileSync(d+"/pkcs8.pem")).export({type:"pkcs1",format:"pem"}))' "$WORK"
+          scripts/ios-keychain.sh "$WORK"
+          security find-identity -p codesigning "$WORK/signing.keychain-db" | grep Practice
+          cp /bin/ls "$WORK/ls" && codesign -f -s Practice --keychain "$WORK/signing.keychain-db" "$WORK/ls"
+          security delete-keychain "$WORK/signing.keychain-db"
       - name: Build for real iPhones, as TestFlight will
         env:
           TEAM_ID: ABCDE12345 # made up: the placeholder signature doesn't check it
@@ -85,43 +95,9 @@ jobs:
         run: scripts/ios-archive.sh "$RUNNER_TEMP/App.xcarchive" "$GITHUB_RUN_NUMBER"
       - name: Send to TestFlight
         # The key exists only during this step, after everyone else's code (npm) has run.
-        # This log is public, so names and emails from the certificate are masked.
         env:
           TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
           KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
           ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
           KEY_P8: ${{ secrets.APP_STORE_CONNECT_KEY_P8 }}
-        run: |
-          set -o pipefail
-          for name in TEAM_ID KEY_ID ISSUER_ID KEY_P8; do
-            if [ -z "${!name}" ]; then echo "::error::$name is missing. See docs/ios-testflight.md."; exit 1; fi
-          done
-          (umask 077; printf '%s\n' "$KEY_P8" > "$RUNNER_TEMP/key.p8")
-          node scripts/ios-check-key.mjs "$RUNNER_TEMP/key.p8"
-          cat > "$RUNNER_TEMP/export.plist" <<PLIST
-          <?xml version="1.0" encoding="UTF-8"?>
-          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-          <plist version="1.0"><dict>
-            <key>method</key><string>app-store-connect</string>
-            <key>destination</key><string>upload</string>
-            <key>teamID</key><string>$TEAM_ID</string>
-            <key>signingStyle</key><string>automatic</string>
-            <key>manageAppVersionAndBuildNumber</key><false/>
-          </dict></plist>
-          PLIST
-          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/App.xcarchive" \
-            -exportOptionsPlist "$RUNNER_TEMP/export.plist" -exportPath "$RUNNER_TEMP/export" \
-            -allowProvisioningUpdates -authenticationKeyPath "$RUNNER_TEMP/key.p8" \
-            -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER_ID" 2>&1 |
-            sed -E 's/[^ "]+@[^ "]+/[email]/g; s/(Apple|iPhone) (Distribution|Development): [^"]+/\1 \2: [name]/g' && exit 0
-          # Xcode keeps the real reason in its own logs. Those also hold private
-          # details, so only these known-safe pieces are printed.
-          echo "What Xcode's own logs say:"
-          find "${TMPDIR:-/tmp}" -path '*.xcdistributionlogs/*' -name '*.log' -exec grep -ohE \
-            '[A-Za-z]+ErrorDomain Code=-?[0-9]+|response was received \([0-9]+\)|[A-Za-z]+\.action|Cloud signing permission error|[Aa]greement' {} + |
-            sort | uniq -c || true
-          echo "::error::Apple did not accept the build. The reasons are just above."
-          exit 1
-      - name: Remove the key
-        if: always()
-        run: rm -f "$RUNNER_TEMP/key.p8"
+        run: scripts/ios-upload.sh "$RUNNER_TEMP/App.xcarchive"
