@@ -31,8 +31,17 @@ export async function checkKey(get, appId) {
 
   const ids = await get(`/bundleIds?filter[identifier]=${appId}&limit=200`)
   for (const id of [appId, `${appId}.share`]) {
-    if (ids.status === 200 && !ids.data.some((entry) => entry.attributes.identifier === id)) {
+    if (ids.status !== 200) continue
+    const registered = ids.data.find((entry) => entry.attributes.identifier === id)
+    if (!registered) {
       problems.push(`The App ID ${id} is not registered (step 2 under "Once: Apple").`)
+      continue
+    }
+    // Xcode reports this one as "Authentication failed". Apple doesn't say here
+    // which group is picked, only whether App Groups is on.
+    const abilities = await get(`/bundleIds/${registered.id}/bundleIdCapabilities`)
+    if (abilities.status === 200 && !abilities.data.some((entry) => entry.attributes.capabilityType === 'APP_GROUPS')) {
+      problems.push(`App Groups is off for the App ID ${id}. Turn it on and pick group.${appId} (step 2 under "Once: Apple").`)
     }
   }
 
@@ -62,7 +71,7 @@ async function main() {
   const problems = await checkKey(get, appId)
   for (const problem of problems) console.log(`::error::${problem} See docs/ios-testflight.md.`)
   if (problems.length > 0) process.exit(1)
-  console.log('Key check finished: no problem found.')
+  console.log(`Key check finished: no problem found. It can't see whether group.${appId} is the group picked on each App ID.`)
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

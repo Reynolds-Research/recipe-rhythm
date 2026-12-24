@@ -5,10 +5,14 @@ import { describe, it, expect, vi } from 'vitest'
 import { checkKey, makeToken } from '../../scripts/ios-check-key.mjs'
 
 const APP = 'com.recipe-rhythm'
-const ids = (...names) => ({ status: 200, data: names.map((identifier) => ({ attributes: { identifier } })) })
+const ids = (...names) => ({ status: 200, data: names.map((identifier) => ({ id: identifier, attributes: { identifier } })) })
 
 // A pretend Apple: everything is set up right unless a test says otherwise.
 const apple = (answers = {}) => async (path) => {
+  if (path.endsWith('/bundleIdCapabilities')) {
+    const off = answers.groupsOff && path.includes(answers.groupsOff)
+    return { status: 200, data: off ? [] : [{ attributes: { capabilityType: 'APP_GROUPS' } }] }
+  }
   const all = {
     users: { status: 200, data: [] },
     bundleIds: ids(APP, `${APP}.share`),
@@ -36,6 +40,11 @@ describe('The TestFlight key check', () => {
   it('names a missing App ID and a missing app', async () => {
     const problems = await checkKey(apple({ bundleIds: ids(APP), apps: { status: 200, data: [] } }), APP)
     expect(problems).toEqual([expect.stringContaining(`${APP}.share is not registered`), expect.stringContaining('has no app')])
+  })
+
+  it('names an App ID with App Groups off', async () => {
+    const problems = await checkKey(apple({ groupsOff: `${APP}.share` }), APP)
+    expect(problems).toEqual([expect.stringContaining(`App Groups is off for the App ID ${APP}.share`)])
   })
 
   it('does not blame the setup when Apple is down', async () => {
