@@ -32,6 +32,8 @@ The bundle ID can't change after step 3. To use a different one, change it first
 2. Wait for Apple to finish processing; the build then appears in App Store Connect under TestFlight.
 3. First time only: under **Internal Testing**, make a group and add yourself and Sara. Sara must first be added under Users and Access.
 
+If **Send to TestFlight** fails, open that step. It first asks Apple what the key can do and names anything missing: a refused key, a role other than Admin, an App ID, or the app itself.
+
 You need a new build only when something in `ios/` or `capacitor.config.json` changes, or before 90 days are up. Everything else reaches phones when `main` deploys.
 
 ## With Xcode instead

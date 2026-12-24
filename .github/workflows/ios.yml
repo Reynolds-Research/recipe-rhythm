@@ -97,6 +97,7 @@ jobs:
             if [ -z "${!name}" ]; then echo "::error::$name is missing. See docs/ios-testflight.md."; exit 1; fi
           done
           (umask 077; printf '%s\n' "$KEY_P8" > "$RUNNER_TEMP/key.p8")
+          node scripts/ios-check-key.mjs "$RUNNER_TEMP/key.p8"
           cat > "$RUNNER_TEMP/export.plist" <<PLIST
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -112,7 +113,15 @@ jobs:
             -exportOptionsPlist "$RUNNER_TEMP/export.plist" -exportPath "$RUNNER_TEMP/export" \
             -allowProvisioningUpdates -authenticationKeyPath "$RUNNER_TEMP/key.p8" \
             -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER_ID" 2>&1 |
-            sed -E 's/[^ "]+@[^ "]+/[email]/g; s/(Apple|iPhone) (Distribution|Development): [^"]+/\1 \2: [name]/g'
+            sed -E 's/[^ "]+@[^ "]+/[email]/g; s/(Apple|iPhone) (Distribution|Development): [^"]+/\1 \2: [name]/g' && exit 0
+          # Xcode keeps the real reason in its own logs. Those also hold private
+          # details, so only these known-safe pieces are printed.
+          echo "What Xcode's own logs say:"
+          find "${TMPDIR:-/tmp}" -path '*.xcdistributionlogs/*' -name '*.log' -exec grep -ohE \
+            '[A-Za-z]+ErrorDomain Code=-?[0-9]+|response was received \([0-9]+\)|[A-Za-z]+\.action|Cloud signing permission error|[Aa]greement' {} + |
+            sort | uniq -c || true
+          echo "::error::Apple did not accept the build. The reasons are just above."
+          exit 1
       - name: Remove the key
         if: always()
         run: rm -f "$RUNNER_TEMP/key.p8"
