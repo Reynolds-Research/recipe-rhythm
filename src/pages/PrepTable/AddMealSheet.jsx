@@ -3,6 +3,8 @@ import { Sheet } from 'react-modal-sheet'
 import { X, Plus, Bookmark } from 'lucide-react'
 import RecipeSearchInput from '../../components/RecipeSearchInput'
 import { searchRecipes } from '../../lib/recipeSearch'
+import { NIGHT_OFF_CHOICES } from '../../lib/groceryRecipes'
+import NightOffIcon from './NightOffIcon'
 import { dateLabel } from './labels'
 
 /**
@@ -11,7 +13,9 @@ import { dateLabel } from './labels'
  * Search her cookbook (searchRecipes, the same search as the Cookbook page and
  * the old day picker). No match? "Add '<text>' as-is" saves a one-off meal,
  * not a cookbook recipe. For a day, her Maybe list is offered first: picking
- * one moves it onto the day instead of copying it.
+ * one moves it onto the day instead of copying it. A day can also be filled
+ * with a night off ("Eating out" / "Leftovers"): saved as-is like any one-off
+ * meal, and recognized by its name (isNightOff).
  *
  * @param {{
  *   target: string | 'maybe' | null,   // a date, 'maybe', or null when closed
@@ -66,6 +70,24 @@ export default function AddMealSheet({ target, vault = [], maybe = [], onPickRec
               </ul>
             )}
 
+            {!trimmed && (target === 'maybe' || maybe.length === 0) && (
+              <p className="helper-text">Type a recipe name, a cuisine or an ingredient.</p>
+            )}
+
+            {!trimmed && target !== 'maybe' && (
+              <div role="group" aria-labelledby="not-cooking-heading" className="space-y-2">
+                <p id="not-cooking-heading" className="section-heading">Not cooking</p>
+                <div className="grid grid-cols-2 gap-2">
+                  {NIGHT_OFF_CHOICES.map((name) => (
+                    <button key={name} type="button" onClick={() => pick(onAddAsIs)(name)}
+                      className="card p-3 min-h-[48px] font-medium text-gray-900 flex items-center justify-center gap-2 hover:border-brand-200">
+                      <NightOffIcon name={name} className="text-brand-600" /> {name}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
             {!trimmed && target !== 'maybe' && maybe.length > 0 && (
               <div className="space-y-2">
                 <p className="section-heading">From your Maybe list</p>
@@ -80,10 +102,6 @@ export default function AddMealSheet({ target, vault = [], maybe = [], onPickRec
                   ))}
                 </ul>
               </div>
-            )}
-
-            {!trimmed && (target === 'maybe' || maybe.length === 0) && (
-              <p className="helper-text">Type a recipe name, a cuisine or an ingredient.</p>
             )}
           </div>
         </Sheet.Content>

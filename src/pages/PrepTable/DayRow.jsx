@@ -5,6 +5,8 @@ import { CSS } from '@dnd-kit/utilities'
 import { dateLabel } from './labels'
 import { dayDropId, mealDragId, slotDropId } from './dragDrop'
 import { ADD_ON_MAX } from '../../lib/constants'
+import { isNightOff } from '../../lib/groceryRecipes'
+import NightOffIcon from './NightOffIcon'
 
 // Keep a press inside the add-on field from starting a drag of the card
 // (dnd-kit's mouse sensor listens to mousedown, the touch sensor to touchstart).
@@ -88,12 +90,15 @@ function AddOn({ meal, canEdit, busy, onSave }) {
  * The whole card is the handle for mouse and touch (press and hold), like
  * the old Prep Table. Keyboard dragging starts only from the grip, so Space
  * / Enter on the buttons inside still press those buttons.
+ * A night off ("Eating out", "Leftovers") is the same card, quieter: outlined,
+ * with an icon, and nothing about cooking.
  */
 function DraggableMeal({ meal, isPast, isToday, busy, pickedBy, onToggleCooked, onMove, onRemove, onSaveAddOn }) {
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
     id: mealDragId(meal.id),
     disabled: busy,
   })
+  const nightOff = isNightOff(meal)
   const { onKeyDown, ...pointerListeners } = listeners ?? {}
   // The card is also a drop target: dropping another meal here swaps the two.
   const { setNodeRef: setDropRef, isOver: swapHere } = useDroppable({ id: slotDropId(meal.id) })
@@ -113,6 +118,7 @@ function DraggableMeal({ meal, isPast, isToday, busy, pickedBy, onToggleCooked, 
       className={`relative flex items-center gap-1 rounded-xl px-1 py-1 min-h-[48px] select-none cursor-grab active:cursor-grabbing border-2 transition-[background-color,border-color,box-shadow] ${
         isDragging ? 'border-brand-500 bg-brand-50 shadow-lg'
           : swapHere ? 'border-transparent bg-brand-100'
+          : nightOff ? 'border-cream-200 bg-white'
           : 'border-transparent bg-cream-50'
       }`}
     >
@@ -124,7 +130,8 @@ function DraggableMeal({ meal, isPast, isToday, busy, pickedBy, onToggleCooked, 
       >
         <GripVertical size={20} strokeWidth={2.25} />
       </span>
-      {(isPast || isToday) && (
+      {nightOff && <NightOffIcon name={meal.name} className="text-gray-700 mr-1" />}
+      {(isPast || isToday) && !nightOff && (
         <button
           type="button"
           role="checkbox"
@@ -141,10 +148,10 @@ function DraggableMeal({ meal, isPast, isToday, busy, pickedBy, onToggleCooked, 
           </span>
         </button>
       )}
-      <span className={`flex-1 min-w-0 font-medium ${isPast && !meal.cooked ? 'text-gray-700' : 'text-gray-900'}`}>
+      <span className={`flex-1 min-w-0 font-medium ${nightOff || (isPast && !meal.cooked) ? 'text-gray-700' : 'text-gray-900'}`}>
         {meal.name}
         <AddOn meal={meal} canEdit={!isPast && Boolean(onSaveAddOn)} busy={busy} onSave={onSaveAddOn} />
-        {isPast && !meal.cooked && <span className="block text-xs text-gray-700">Not cooked</span>}
+        {isPast && !meal.cooked && !nightOff && <span className="block text-xs text-gray-700">Not cooked</span>}
         {pickedBy && <span className="block text-sm font-normal text-gray-700">{pickedBy}</span>}
       </span>
       <button type="button" onClick={() => onMove(meal)} disabled={busy} aria-label={`Move ${meal.name}`}
