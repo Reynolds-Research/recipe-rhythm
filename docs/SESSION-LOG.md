@@ -6,6 +6,18 @@ start clean: **Done** (with PR numbers) · **Verified** (what was checked, how) 
 
 ---
 
+## 2026-12-26 — Nights off: "Eating out" and "Leftovers"
+
+**Done:** "+ add" on a day offers two one-tap nights off. They show as a quiet card with no cooked circle, stay out of "Didn't get to these" and out of the grocery sheet's dinner count. One name rule (`isNightOff`) decides it everywhere; no migration. Branch `claude/project-thread-mxe4dl`.
+
+**Verified:** lint, unit tests and build pass; the 15 Playwright tests pass; looked at it in a phone-sized browser with made-up data.
+
+**Owed:** Sara's try on her phone.
+
+**Next:** unchanged (see `TASKS.md`).
+
+---
+
 ## 2026-12-23 — iPhone packages moved to Capacitor 8.7.2 together
 
 **Done:** `@capacitor/core`, `cli` and `ios` 8.5.3 → 8.7.2, plus the matching version in `ios/` (from `npm run ios:sync`). This brings `tar` 8.1.12, the security fix Dependabot's PR #270 wanted; #270 moved only `cli`, which would have left the three on different versions. Removed a duplicated `ignore:` block from `.github/dependabot.yml` (added by mistake in #267; harmless). Branch `claude/project-thread-jadw7e`.

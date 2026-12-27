@@ -381,6 +381,80 @@ describe('+ add', () => {
   })
 })
 
+describe('nights off: "Eating out" / "Leftovers"', () => {
+  const openAdd = async () => {
+    const wed = await screen.findByRole('region', { name: 'Wed Nov 4' })
+    await userEvent.click(within(wed).getByRole('button', { name: '+ add' }))
+  }
+
+  it.each(['Eating out', 'Leftovers'])('one tap on "%s" fills the day, with no recipe link', async (name) => {
+    renderPage()
+    await openAdd()
+    await userEvent.click(within(screen.getByRole('group', { name: 'Not cooking' })).getByRole('button', { name }))
+    expect(pm.addMeal).toHaveBeenCalledWith(supabase, 'u1', expect.objectContaining({
+      plannedOn: '2026-11-04', name, vaultId: null,
+    }))
+  })
+
+  it('the choices step aside while she searches', async () => {
+    renderPage()
+    await openAdd()
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Search recipes' }), 'curry')
+    expect(screen.queryByRole('group', { name: 'Not cooking' })).not.toBeInTheDocument()
+  })
+
+  it('not offered for the Maybe list: a night off is about a day', async () => {
+    renderPage()
+    await userEvent.click(await screen.findByRole('tab', { name: /Maybe/ }))
+    await userEvent.click(screen.getByRole('button', { name: '+ Add to Maybe' }))
+    expect(screen.getByTestId('add-meal-sheet')).toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: 'Not cooking' })).not.toBeInTheDocument()
+  })
+
+  it('past and today: no cooked circle and no "Not cooked", but it still moves and removes', async () => {
+    setWeek({ meals: [
+      meal({ id: 'past', planned_on: '2026-11-01', name: 'Leftovers', vault_id: null }),
+      meal({ id: 'now', planned_on: TODAY, name: 'Pizza out', vault_id: null }),
+    ] })
+    renderPage()
+    const sun = await screen.findByRole('region', { name: 'Sun Nov 1' })
+    expect(sun).toHaveTextContent('Leftovers')
+    expect(sun).not.toHaveTextContent('Not cooked')
+    expect(screen.queryByRole('checkbox', { name: /^Cooked/ })).not.toBeInTheDocument()
+    for (const name of ['Move Leftovers', 'Remove Leftovers', 'Move Pizza out', 'Remove Pizza out']) {
+      expect(screen.getByRole('button', { name })).toBeEnabled()
+    }
+  })
+
+  it('a dish that only sounds like one keeps its cooked circle', async () => {
+    setWeek({ meals: [meal({ planned_on: '2026-11-01', name: 'Takeout-Style Orange Chicken', vault_id: null })] })
+    renderPage()
+    const sun = await screen.findByRole('region', { name: 'Sun Nov 1' })
+    expect(within(sun).getByRole('checkbox', { name: 'Cooked Takeout-Style Orange Chicken' })).toBeInTheDocument()
+    expect(sun).toHaveTextContent('Not cooked')
+  })
+
+  it('✨ suggest and Confirm treat the day as filled', async () => {
+    setWeek({ usualDays: [1, 2], meals: [
+      meal({}), meal({ id: 'off', planned_on: '2026-11-03', name: 'Eating out', vault_id: null }),
+    ] })
+    wg.confirmWeek.mockResolvedValue({ id: 'c1', starts_on: '2026-11-01', ends_on: '2026-11-07', confirmed_at: '2026-11-02T12:00:00Z', changed_at: null, grocery_list_id: null })
+    wg.makeWeekGroceryList.mockResolvedValue({ listId: 'l1', notInCookbook: [], noIngredients: [], noList: [], extras: [] })
+    wg.loadGroceryItems.mockResolvedValue([])
+    renderPage()
+    await screen.findByRole('region', { name: 'Tue Nov 3' })
+    expect(screen.queryByRole('button', { name: /Suggest the empty days/ })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: /Confirm the week/ }))
+    // No "nothing planned" question first: it confirms straight away.
+    await waitFor(() => expect(wg.confirmWeek).toHaveBeenCalled())
+    // The sheet counts dinners to cook, and says what wasn't shopped for.
+    const sheet = await screen.findByTestId('grocery-sheet')
+    expect(sheet).toHaveTextContent('· 1 dinner')
+    expect(sheet).not.toHaveTextContent('2 dinners')
+    expect(await screen.findByTestId('nights-off')).toHaveTextContent('Not shopped for: Eating out.')
+  })
+})
+
 describe('add-ons on a recipe meal (Meal shapes, 2026-11-14)', () => {
   it('"+ add something" saves the add-on on that meal only: no new meal, no cookbook write', async () => {
     setWeek({ meals: [meal({ name: 'Penne alla Vodka' })] })
@@ -929,7 +1003,7 @@ describe('Confirm the week', () => {
     renderPage()
     await userEvent.click(await screen.findByRole('button', { name: /Grocery list/ }))
     const sheet = await screen.findByTestId('grocery-sheet')
-    expect(sheet).toHaveTextContent('Nov 1 – 7 · 4 dinners')
+    expect(sheet).toHaveTextContent('Nov 1 – 7 · 3 dinners') // three recipes; "Pizza out" isn't a dinner to cook
     expect(within(sheet).queryByRole('region', { name: 'Pantry' })).not.toBeInTheDocument()
 
     await userEvent.click(within(sheet).getByRole('button', { name: /Assumed you have/ }))

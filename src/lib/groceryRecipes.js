@@ -93,11 +93,23 @@ export function isNotCooking(name) {
   return typeof name === 'string' && NOT_COOKING.some((re) => re.test(name))
 }
 
+/** The two one-tap nights off in "+ add". Both must pass isNotCooking (tested). */
+export const NIGHT_OFF_CHOICES = Object.freeze(['Eating out', 'Leftovers'])
+
+/**
+ * Is this planned meal a night off ("Eating out", "Leftovers")? The one rule
+ * every screen asks: nothing to buy, nothing to tick as cooked, never "didn't
+ * get to it". A meal linked to a cookbook recipe is always a real meal.
+ */
+export function isNightOff(meal) {
+  return !meal?.vault_id && isNotCooking(meal?.name)
+}
+
 /** The week's nights off (meals with no recipe that aren't cooked), for the sheet's line. */
 export function nightsOffNames(meals = []) {
   const names = []
   for (const meal of meals ?? []) {
-    if (!meal?.vault_id && isNotCooking(meal?.name) && !names.includes(meal.name.trim())) names.push(meal.name.trim())
+    if (isNightOff(meal) && !names.includes(meal.name.trim())) names.push(meal.name.trim())
   }
   return names
 }

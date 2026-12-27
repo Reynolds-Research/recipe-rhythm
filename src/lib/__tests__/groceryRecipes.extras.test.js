@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { estimatedExtraNames, extrasStatus, isNotCooking, nightsOffNames, recipesFromMeals } from '../groceryRecipes'
+import { estimatedExtraNames, extrasStatus, isNightOff, isNotCooking, NIGHT_OFF_CHOICES, nightsOffNames, recipesFromMeals } from '../groceryRecipes'
 
 // Meal shapes (2026-11-14). A planned meal is a name + an optional link to one
 // recipe. What the grocery list can't read from a recipe, it estimates:
@@ -58,6 +58,18 @@ describe('isNotCooking', () => {
     'Leftover ham fried rice', 'Cook-out burgers', 'Fake-out fried rice', 'Takeout-style lo mein']
   it.each(nightsOff)('"%s" is a night off', (name) => expect(isNotCooking(name)).toBe(true))
   it.each(cooked)('"%s" is cooked at home', (name) => expect(isNotCooking(name)).toBe(false))
+})
+
+describe('isNightOff — the one rule every screen asks', () => {
+  it.each(NIGHT_OFF_CHOICES)('the one-tap choice "%s" is a night off with nothing to buy', (name) => {
+    const meal = { name, vault_id: null, vault: null }
+    expect(isNightOff(meal)).toBe(true)
+    expect(recipesFromMeals([meal]).extras).toEqual([])
+  })
+  it('a meal linked to a recipe never is, whatever its name', () => {
+    expect(isNightOff({ name: 'Takeout', vault_id: 'v9' })).toBe(false)
+  })
+  it('no meal, no night off', () => expect(isNightOff(null)).toBe(false))
 })
 
 describe('nightsOffNames — "Not shopped for"', () => {

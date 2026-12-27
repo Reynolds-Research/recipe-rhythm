@@ -65,7 +65,7 @@ import {
   WeekGroceryError,
 } from '../../lib/weekGroceries'
 import { aiPauseMessage } from '../../lib/aiPause'
-import { extrasStatus, guessedRecipeNames, nightsOffNames } from '../../lib/groceryRecipes'
+import { extrasStatus, guessedRecipeNames, isNightOff, nightsOffNames } from '../../lib/groceryRecipes'
 import {
   giveLabel as giveLabelFor,
   giveNight,
@@ -779,7 +779,7 @@ export function usePrepTable(userId, { today = formatLocalDate() } = {}) {
     today,
     weekStart,
     weekEnd: addDays(weekStart, 6),
-    mealCount: meals.length,
+    mealCount: meals.filter((m) => !isNightOff(m)).length, // dinners to cook
     guessed,
     estimatedExtras: extras.estimated,
     missingExtras: extras.notOnList,

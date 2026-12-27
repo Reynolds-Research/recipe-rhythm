@@ -34,6 +34,7 @@
 import { getHouseholdId } from './household'
 import { formatLocalDate } from './dateUtils'
 import { ADD_ON_MAX } from './constants'
+import { isNightOff } from './groceryRecipes'
 import { addDays, dayOfWeek, normalizeDays, weekBounds, weekStartFor, DEFAULT_USUAL_DAYS } from './weekRange'
 
 export const MEAL_COLUMNS =
@@ -325,7 +326,8 @@ function mealKey(meal) {
 /**
  * The tray's rule, without the database: past uncooked meals, newest first,
  * one per recipe, minus anything already planned from today on (she already
- * put it back on a day). Pure, so it's easy to test.
+ * put it back on a day) and minus nights off ("Leftovers" isn't a dinner she
+ * missed). Pure, so it's easy to test.
  */
 export function pickDidntGetTo(pastUncooked = [], upcoming = []) {
   const planned = new Set(upcoming.map(mealKey))
@@ -335,6 +337,7 @@ export function pickDidntGetTo(pastUncooked = [], upcoming = []) {
     a.planned_on === b.planned_on ? 0 : a.planned_on < b.planned_on ? 1 : -1,
   )
   for (const meal of newestFirst) {
+    if (isNightOff(meal)) continue
     const key = mealKey(meal)
     if (planned.has(key) || seen.has(key)) continue
     seen.add(key)

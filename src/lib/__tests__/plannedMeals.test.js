@@ -421,6 +421,16 @@ describe('"Didn\'t get to these"', () => {
     it('empty in, empty out', () => {
       expect(pickDidntGetTo()).toEqual([])
     })
+
+    it('leaves out nights off, but keeps a dish that only sounds like one', () => {
+      const past = [
+        { id: 'a', planned_on: '2026-12-23', name: 'Leftovers', vault_id: null },
+        { id: 'b', planned_on: '2026-12-22', name: 'Eating out', vault_id: null },
+        { id: 'c', planned_on: '2026-12-21', name: 'Leftover Turkey Pot Pie', vault_id: null },
+        { id: 'd', planned_on: '2026-12-20', name: 'Takeout', vault_id: 'v1' },
+      ]
+      expect(pickDidntGetTo(past, []).map((m) => m.id)).toEqual(['c', 'd'])
+    })
   })
 })
 
