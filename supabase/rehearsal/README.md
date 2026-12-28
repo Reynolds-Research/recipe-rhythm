@@ -143,4 +143,4 @@ on preview on their own, after step 5; the counts above include them.
 Running step 1 twice in a row, and 60 calls at the same moment (20 allowed, 40 refused, $2.00 on the
 tab), were checked on a throwaway local Postgres 16.
 
-For prod (Matt, SQL Editor): run step 1, then step 2 — expect 7 passes. Then merge the PR.
+Applied on prod by Matt 2026-12-22; checked read-only 2026-12-28 (verify 7/7; real AI calls recorded).
