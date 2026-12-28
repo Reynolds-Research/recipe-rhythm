@@ -1,6 +1,6 @@
 # ADR-006: Monthly AI spending cap per household
 
-**Status:** Accepted (live once Matt applies the migration on prod)
+**Status:** Accepted (live since 2026-12-22, #264)
 **Date:** 2026-12-22
 **Deciders:** Matt (El Presidente)
 **Related:** ADR-004 (AI answer caches), PRD-008 (households), PRD-001 P1.6 (per-minute limits)
