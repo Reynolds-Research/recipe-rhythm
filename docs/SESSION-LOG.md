@@ -6,6 +6,18 @@ start clean: **Done** (with PR numbers) · **Verified** (what was checked, how) 
 
 ---
 
+## 2026-12-28 — Forgot password
+
+**Done:** PRD-010 2.7. "Forgot password?" on sign-in emails a code, then asks for a new password (`ForgotPassword.jsx`, `NewPassword.jsx`, `src/lib/passwordReset.js`; the sign-in pages now share `AuthParts.jsx`). The privacy policy names Resend. No migration. Branch `claude/project-thread-bmyzqv`.
+
+**Verified:** unit tests, lint and build; Playwright with the real Supabase client against a fake server (code, wrong code, app restarted midway, link). **Not** verified: a real email, which needs the setup below.
+
+**Owed:** Matt does `docs/password-reset-email.md` (Resend + Supabase), then a reset with an account outside the Supabase team, once in the iPhone app.
+
+**Next:** "Bowl icon in the iPhone app", so the friends' build has it.
+
+---
+
 ## 2026-12-28 — Ready for friends: delete my account, the AI question, privacy policy
 
 **Done:** PRD-010 2.2–2.4. Settings can delete an account (`rr_delete_account`, migration `20261229000001`; `/api/delete-account`): alone, everything goes; shared, the kitchen stays with the other person (Matt's call). The app asks once before anything is sent to Anthropic, with a switch in Settings. `/privacy` is linked from sign-in and Settings. Branch `claude/project-thread-kwfl1h`.

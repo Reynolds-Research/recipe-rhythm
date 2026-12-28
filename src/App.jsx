@@ -5,7 +5,9 @@ import { supabase } from './lib/supabase'
 import { clearHouseholdCache } from './lib/household'
 import { LookContext, useHouseholdLook } from './hooks/useLook'
 import { onSharedRecipe } from './lib/nativeApp'
+import { forgetReset, pendingReset, rememberReset } from './lib/passwordReset'
 import Auth from './components/Auth'
+import NewPassword from './components/NewPassword'
 import AddRecipe from './pages/AddRecipe'
 import PrepTable from './pages/PrepTable'
 import Vault from './pages/Vault'
@@ -26,6 +28,8 @@ export default function App() {
   const [addOpened, setAddOpened]     = useState(false)
   const [menuOpen, setMenuOpen]       = useState(false)
   const [accountDeleted, setAccountDeleted] = useState(false)
+  // The account that used a reset code or link and still has to choose a new password.
+  const [resettingId, setResettingId] = useState(() => pendingReset().userId)
   const [shared, setShared]           = useState(null) // from the iPhone Share menu, for Forage
 
   useEffect(() => {
@@ -35,8 +39,17 @@ export default function App() {
     })
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       // A different account may be signing in: forget the remembered household.
-      if (event === 'SIGNED_IN' || event === 'SIGNED_OUT') clearHouseholdCache()
-      if (event === 'SIGNED_IN') setAccountDeleted(false)
+      const cameIn = event === 'SIGNED_IN' || event === 'PASSWORD_RECOVERY'
+      if (cameIn || event === 'SIGNED_OUT') clearHouseholdCache()
+      if (cameIn) setAccountDeleted(false)
+      if (event === 'PASSWORD_RECOVERY') {
+        rememberReset({ userId: session.user.id })
+        setResettingId(session.user.id)
+      }
+      if (event === 'SIGNED_OUT') {
+        forgetReset()
+        setResettingId(null)
+      }
       setSession(session)
     })
     return () => subscription.unsubscribe()
@@ -68,6 +81,11 @@ export default function App() {
   }
 
   const userId = session.user.id
+
+  if (resettingId === userId) {
+    const done = () => { forgetReset(); setResettingId(null) }
+    return <LookContext value={look}><NewPassword email={session.user.email} onDone={done} /></LookContext>
+  }
 
   const openPage = (id) => {
     if (id === 'add') setAddOpened(true)
