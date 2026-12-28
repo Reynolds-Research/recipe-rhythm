@@ -14,9 +14,11 @@ export default defineConfig({
       // for manifest-only mode (install prompt + icons still work, offline doesn't).
 
       manifest: {
-        name: 'For My Wife',
-        short_name: 'For My Wife',
-        description: 'A meal-planning and recipe app, made with love.',
+        // Everyone's version. Sara's household has its own copy with her name and
+        // icons: public/manifest-for-my-wife.webmanifest (src/lib/looks.js picks).
+        name: 'Recipe Rhythm',
+        short_name: 'Recipe Rhythm',
+        description: 'A meal-planning and recipe app.',
         theme_color: '#D74520',
         background_color: '#ffffff',
         display: 'standalone',
@@ -24,17 +26,17 @@ export default defineConfig({
         start_url: '/',
         icons: [
           {
-            src: '/icons/pwa-192x192.png',
+            src: '/icons/recipe-rhythm-192x192.png',
             sizes: '192x192',
             type: 'image/png',
           },
           {
-            src: '/icons/pwa-512x512.png',
+            src: '/icons/recipe-rhythm-512x512.png',
             sizes: '512x512',
             type: 'image/png',
           },
           {
-            src: '/icons/pwa-512x512-maskable.png',
+            src: '/icons/recipe-rhythm-512x512-maskable.png',
             sizes: '512x512',
             type: 'image/png',
             purpose: 'maskable',

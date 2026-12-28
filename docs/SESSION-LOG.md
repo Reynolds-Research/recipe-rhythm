@@ -6,6 +6,18 @@ start clean: **Done** (with PR numbers) · **Verified** (what was checked, how) 
 
 ---
 
+## 2026-12-28 — Two looks: "For My Wife" and "Recipe Rhythm"
+
+**Done:** the app's name, logo and letter now follow a look saved on the household (`households.look`, migration `20261228000001`; `src/lib/looks.js`, `useLook()`). Matt and Sara's household keeps today's look; everyone else gets Recipe Rhythm with the new bowl logo, same orange, no letter. A device remembers its look for the sign-in page. Branch `claude/project-thread-pxuuo5`.
+
+**Verified:** migration rehearsed on preview (apply, verify 4/4, behavior checks, undo with an identical fingerprint, apply twice); unit and Playwright tests, lint and build; both looks looked at in a phone-sized browser with made-up data.
+
+**Owed:** Matt runs the migration on prod **before** merging, then a check on Sara's phone. The iPhone app's own icon is still the heart (its own item in `TASKS.md`).
+
+**Next:** unchanged (see `TASKS.md`).
+
+---
+
 ## 2026-12-26 — Nights off: "Eating out" and "Leftovers"
 
 **Done:** "+ add" on a day offers two one-tap nights off. They show as a quiet card with no cooked circle, stay out of "Didn't get to these" and out of the grocery sheet's dinner count. One name rule (`isNightOff`) decides it everywhere; no migration. Branch `claude/project-thread-mxe4dl`.

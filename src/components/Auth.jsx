@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { supabase } from '../lib/supabase'
 import Logo from './Logo'
+import { useLook } from '../hooks/useLook'
 import { Mail, Lock, Loader2, ArrowRight } from 'lucide-react'
 
 export default function Auth() {
+  const { name: lookName } = useLook()
   const [loading, setLoading] = useState(false)
   const [email, setEmail]     = useState('')
   const [password, setPassword] = useState('')
@@ -39,7 +41,7 @@ export default function Auth() {
         
         <div className="text-center space-y-2">
           <Logo className="w-16 h-16 mx-auto mb-4" />
-          <h1 className="text-xl text-brand-600 font-bold tracking-widest uppercase">For My Wife</h1>
+          <h1 className="text-xl text-brand-600 font-bold tracking-widest uppercase">{lookName}</h1>
           <p className="text-sm text-gray-700 font-serif italic">Login to sync your meal plan safely</p>
         </div>
 

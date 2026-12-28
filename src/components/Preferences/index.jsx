@@ -15,6 +15,7 @@ import {
 import { aiPauseMessage } from '../../lib/aiPause'
 import ChipPicker from '../../pages/Vault/ChipPicker'
 import Logo from '../Logo'
+import { useLook } from '../../hooks/useLook'
 import YourName from './YourName'
 import { useHaptics } from '../../hooks/useHaptics'
 
@@ -44,6 +45,7 @@ function bucketIdForMinutes(minutes) {
 }
 
 export default function Preferences({ userId, onOpenAbout }) {
+  const { name: lookName, letter } = useLook()
   const { trigger } = useHaptics()
   const [prefs, setPrefs] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -323,7 +325,7 @@ export default function Preferences({ userId, onOpenAbout }) {
     <div className="min-h-screen bg-cream-50 pb-32">
       <header className="bg-cream-100/30 border-b border-cream-100 px-5 py-5 text-center flex flex-col items-center pt-[max(20px,env(safe-area-inset-top))]">
         <Logo className="w-8 h-8 mb-2" />
-        <h1 className="text-sm text-brand-600 font-bold tracking-widest uppercase">For My Wife</h1>
+        <h1 className="text-sm text-brand-600 font-bold tracking-widest uppercase">{lookName}</h1>
         <p className="text-lg text-gray-900 mt-1 font-serif italic">Preferences</p>
         <p className="helper-text mt-2">
           These rules filter every brainstorm. Changes save automatically.
@@ -490,7 +492,7 @@ export default function Preferences({ userId, onOpenAbout }) {
           errorField={errorField}
         >
           <p className="helper-text mb-3">
-            Used to scale grocery list quantities (PRD-006 Bite γ).
+            Used to scale grocery list quantities.
           </p>
           <div className="flex flex-col gap-3">
             <label className="flex items-center justify-between gap-4">
@@ -599,7 +601,7 @@ export default function Preferences({ userId, onOpenAbout }) {
         )}
       </div>
 
-      <div className="border-t border-cream-100 mt-4">
+      {letter && <div className="border-t border-cream-100 mt-4">
         <button
           type="button"
           onClick={onOpenAbout}
@@ -609,7 +611,7 @@ export default function Preferences({ userId, onOpenAbout }) {
           <span className="body-text">A Love Letter to my Wife!</span>
           <ChevronRight size={18} className="text-gray-500" />
         </button>
-      </div>
+      </div>}
     </div>
   )
 }

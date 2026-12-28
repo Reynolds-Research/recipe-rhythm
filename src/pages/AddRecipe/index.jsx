@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import Logo from '../../components/Logo'
+import { useLook } from '../../hooks/useLook'
 import MealNameConfirmSheet from '../../components/MealNameConfirmSheet'
 import { useHaptics } from '../../hooks/useHaptics'
 import { normalizeMealName, toTitleCase } from '../../lib/mealNameNormalize'
@@ -33,6 +34,7 @@ import SavedStep from './SavedStep'
  * @param {{ userId: string, active?: boolean, onOpenRecipe: (id: string) => void, shared?: object | null, onSharedDone?: () => void }} props
  */
 export default function AddRecipe({ userId, active = true, onOpenRecipe, shared = null, onSharedDone }) {
+  const { name: lookName } = useLook()
   const { recipes, addRecipe, extrasByCategory, addExtra, refresh } = useVault(userId)
   const { trigger } = useHaptics()
 
@@ -205,7 +207,7 @@ export default function AddRecipe({ userId, active = true, onOpenRecipe, shared 
     <div className="mobile-screen">
       <div className="bg-cream-100/30 border-b border-cream-100 px-5 py-5 text-center flex flex-col items-center">
         <Logo className="w-8 h-8 mb-2" />
-        <h1 className="text-sm text-brand-600 font-bold tracking-widest uppercase">For My Wife</h1>
+        <h1 className="text-sm text-brand-600 font-bold tracking-widest uppercase">{lookName}</h1>
         <p className="text-lg text-gray-900 mt-1 font-serif italic">{title}</p>
       </div>
 
