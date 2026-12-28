@@ -82,9 +82,9 @@ start clean: **Done** (with PR numbers) · **Verified** (what was checked, how) 
 
 **Verified:** preview rehearsal (verify 7/7, scenarios 20/20, undo leaves an identical fingerprint, re-applied); 60 simultaneous $0.10 calls on a local Postgres stop at exactly $2.00; Vitest 1230/1230, build, ESLint, `lint:ds`.
 
-**Open / owed:** Matt applies the migration on prod and runs the verify (7/7), then merges. Until it is applied, AI is not capped.
+**Open / owed:** nothing. Merged (#264) and applied on prod 2026-12-22; on 2026-12-28 the prod verify was 7/7 and real AI calls were on the tab.
 
-**Next:** tick the item in `TASKS.md` once it is on prod.
+**Next:** unchanged (see `TASKS.md`).
 
 ---
 
