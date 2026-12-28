@@ -20,6 +20,7 @@ import { createAnalyzeRecipeHandler } from './api/_lib/analyzeRecipeHandler.js'
 import { createClassifyIngredientsHandler } from './api/_lib/classifyHandler.js'
 import { createGroceryListHandler } from './api/_lib/groceryListHandler.js'
 import { createNormalizeMealNameHandler } from './api/_lib/normalizeMealNameHandler.js'
+import { createDeleteAccountHandler } from './api/_lib/deleteAccountHandler.js'
 // ADR-004: server-side AI response cache. Null when SUPABASE_* env vars
 // aren't set — endpoints still work; they just skip cache reads/writes.
 import { supabaseAdmin } from './api/_lib/supabaseAdmin.js'
@@ -214,6 +215,9 @@ app.post('/api/grocery-list', requireAuthMiddleware, makeRateLimitMiddleware('gr
 // this route + the Vercel mirror in api/normalize-meal-name.js stay in
 // lockstep automatically.
 app.post('/api/normalize-meal-name', requireAuthMiddleware, makeRateLimitMiddleware('normalize-meal-name'), createNormalizeMealNameHandler({ anthropic, supabase: supabaseAdmin, meter: meterFor('normalize-meal-name') }))
+
+// PRD-010 2.2: delete my account. No AI, so no AI limits.
+app.post('/api/delete-account', requireAuthMiddleware, createDeleteAccountHandler({ supabase: supabaseAdmin }))
 
 app.listen(API_PORT, () => {
   console.log(`[api-server] listening on :${API_PORT} (CORS origin: ${corsOrigin})`)

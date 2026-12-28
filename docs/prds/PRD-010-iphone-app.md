@@ -63,12 +63,16 @@ The Share menu entry is a separate small program. It can't talk to the website, 
 - 1.6 The TestFlight workflow runs only by hand, only on `main`, with no key in the repo and none readable from other branches.
 - 1.7 On a real iPhone from TestFlight: sign in and stay signed in; share a Safari recipe, a screenshot and a Notes text; Send to Whole Foods fills the cart; take a photo; try the mic.
 
-**Phase 2 · Ready for friends.** External testers, so Apple reviews the first build. Not built.
+**Phase 2 · Ready for friends.** External testers, so Apple reviews the first build. Guideline 2.2 holds a TestFlight beta to the same rules as the App Store, so 2.2–2.4 are needed now, not later (checked against Apple's guidelines 2026-12-28: 5.1.1(i) and (v), 5.1.2(i)).
 - 2.1 The household AI cap is live (separate work).
-- 2.2 She can delete her account in the app; it says what happens to a shared kitchen. Needs a design first.
-- 2.3 Before the first AI read, the app says what is sent to Anthropic and asks.
-- 2.4 A privacy policy page, linked from sign-in and Settings.
-- 2.5 Sign-in doesn't say "For My Wife" to someone else's household. The wording is Matt's call.
+- 2.2 She can delete her account in the app; it says what happens to a shared kitchen. **Decided by Matt 2026-12-28:** a shared kitchen stays with the other person, without the leaver's name on it; when the last person leaves, everything is deleted.
+  - Settings → Delete my account; nothing happens until DELETE is typed; it ends on the sign-in page saying it's done.
+  - Alone: recipes, photos, plans, lists, preferences and the sign-in are gone. Shared: only the sign-in, name, own nights and own notes.
+  - Only the signed-in person's own account, in one all-or-nothing database step. If the photos can't be deleted, nothing else is.
+  - Deleting an account doesn't give back the shared $20 of AI (ADR-006).
+- 2.3 Before the first AI call of any kind, the app says what is sent to Anthropic and asks. Nothing is sent before a yes, or after a no; everything that isn't AI keeps working. The answer is kept on the account and can be changed in Settings.
+- 2.4 A privacy policy page, linked from sign-in and Settings, with its own address (`/privacy`) for App Store Connect. It names who gets data and how to delete it.
+- 2.5 Sign-in doesn't say "For My Wife" to someone else's household. Done in #279 (two looks).
 - 2.6 A public TestFlight link works for one friend with no help.
 
 ## 6. Not doing

@@ -144,3 +144,21 @@ Running step 1 twice in a row, and 60 calls at the same moment (20 allowed, 40 r
 tab), were checked on a throwaway local Postgres 16.
 
 For prod (Matt, SQL Editor): run step 1, then step 2 — expect 7 passes. Then merge the PR.
+
+## Delete my account — `rr_delete_account` (2026-12-28)
+
+`20261229000001_delete_account.sql`: one function, server only (PRD-010 2.2). Before rehearsing, preview was
+checked against prod (read-only): the same 25 tables and views, 215 columns, 43 links between tables and the
+same 17 columns naming an account.
+
+| Step | Run | Result on preview, 2026-12-28 |
+|---|---|---|
+| A | `fingerprint_public.sql` | `f4d3e035…` / 1313 / `b41c5354…` |
+| 1 | `../migrations/20261229000001_delete_account.sql` | Success |
+| 2 | `../migrations/verify_20261229000001.sql` | 4/4 pass |
+| 3 | `12_delete_account_checks.sql` | 16/16 ok, then both refused (all undone) |
+| 4 | `../migrations/rollback_20261229000001.sql` | function gone |
+| B | `fingerprint_public.sql` | **identical** to A |
+| 5 | step 1 again | Success; the function's body matches the file (md5 `e7d6d6eb…`) |
+
+For prod (Matt, SQL Editor): run step 1, then step 2 — expect 4 passes. Then merge the PR.

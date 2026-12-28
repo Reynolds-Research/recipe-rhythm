@@ -207,14 +207,21 @@ describe('endpoints at the cap', () => {
 })
 
 describe('every AI route is on the tab', () => {
-  const ENDPOINTS = readdirSync('api').filter((f) => f.endsWith('.js')).map((f) => f.replace('.js', ''))
+  const NOT_AI = ['delete-account']
+  const ALL = readdirSync('api').filter((f) => f.endsWith('.js')).map((f) => f.replace('.js', ''))
+  const ENDPOINTS = ALL.filter((e) => !NOT_AI.includes(e))
   const server = readFileSync('api-server.mjs', 'utf8')
   it.each(ENDPOINTS)('%s: on Vercel and on the local server', (endpoint) => {
     expect(readFileSync(`api/${endpoint}.js`, 'utf8')).toContain(`createAiMeter({ supabase: supabaseAdmin, endpoint: '${endpoint}' })`)
     expect(server).toContain(`meterFor('${endpoint}')`)
   })
+  it('the routes left out really have no AI in them', () => {
+    for (const file of ['api/delete-account.js', 'api/_lib/deleteAccountHandler.js']) {
+      expect(readFileSync(file, 'utf8')).not.toMatch(/anthropic/i)
+    }
+  })
   it('no route calls Anthropic around it', () => {
-    const files = [server, ...ENDPOINTS.map((e) => readFileSync(`api/${e}.js`, 'utf8')),
+    const files = [server, ...ALL.map((e) => readFileSync(`api/${e}.js`, 'utf8')),
       ...readdirSync('api/_lib').filter((f) => f !== 'aiBudget.js').map((f) => readFileSync(`api/_lib/${f}`, 'utf8'))]
     for (const text of files) expect(text).not.toMatch(/\banthropic\.messages\.create|anthropicClient: anthropic\b/)
   })

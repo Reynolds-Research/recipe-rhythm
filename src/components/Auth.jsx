@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { supabase } from '../lib/supabase'
 import Logo from './Logo'
+import Privacy from './Privacy'
 import { useLook } from '../hooks/useLook'
 import { Mail, Lock, Loader2, ArrowRight } from 'lucide-react'
 
-export default function Auth() {
+export default function Auth({ accountDeleted = false }) {
   const { name: lookName } = useLook()
   const [loading, setLoading] = useState(false)
   const [email, setEmail]     = useState('')
@@ -13,6 +14,7 @@ export default function Auth() {
   const [errorMsg, setErrorMsg] = useState('')
   const [successMsg, setSuccessMsg] = useState('')
   const [showPassword, setShowPassword] = useState(false)
+  const [showPrivacy, setShowPrivacy] = useState(false)
 
   const handleAuth = async (e) => {
     e.preventDefault()
@@ -35,6 +37,8 @@ export default function Auth() {
     setLoading(false)
   }
 
+  if (showPrivacy) return <Privacy onBack={() => setShowPrivacy(false)} />
+
   return (
     <div className="mobile-screen items-center justify-center p-5 bg-gradient-to-b from-cream-50 to-white">
       <div className="w-full max-w-sm space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
@@ -44,6 +48,12 @@ export default function Auth() {
           <h1 className="text-xl text-brand-600 font-bold tracking-widest uppercase">{lookName}</h1>
           <p className="text-sm text-gray-700 font-serif italic">Login to sync your meal plan safely</p>
         </div>
+
+        {accountDeleted && (
+          <p role="status" className="text-sm text-green-700 font-medium text-center bg-green-50 rounded-xl py-2 px-3 border border-green-100">
+            Your account has been deleted.
+          </p>
+        )}
 
         <form onSubmit={handleAuth} className="space-y-4">
           <div className="space-y-3">
@@ -117,6 +127,12 @@ export default function Auth() {
           >
             {isSignUp ? 'Already have an account? Sign In' : 'Need an account? Sign Up'}
           </button>
+          <p className="helper-text">
+            {isSignUp && 'By creating an account, you agree to the '}
+            <button type="button" onClick={() => setShowPrivacy(true)} className="min-h-[44px] text-brand-600 underline">
+              {isSignUp ? 'privacy policy' : 'Privacy policy'}
+            </button>
+          </p>
         </div>
       </div>
     </div>

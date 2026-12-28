@@ -6,6 +6,18 @@ start clean: **Done** (with PR numbers) · **Verified** (what was checked, how) 
 
 ---
 
+## 2026-12-28 — Ready for friends: delete my account, the AI question, privacy policy
+
+**Done:** PRD-010 2.2–2.4. Settings can delete an account (`rr_delete_account`, migration `20261229000001`; `/api/delete-account`): alone, everything goes; shared, the kitchen stays with the other person (Matt's call). The app asks once before anything is sent to Anthropic, with a switch in Settings. `/privacy` is linked from sign-in and Settings. Branch `claude/project-thread-kwfl1h`.
+
+**Verified:** migration rehearsed on preview (verify 4/4, 16 behavior checks, undo with an identical fingerprint, applied again); unit and Playwright tests, lint and build; every new screen looked at in a phone-sized browser with made-up data.
+
+**Owed:** Matt runs the migration on prod **before** merging, sets `VITE_CONTACT_EMAIL` in Vercel, then the App Store Connect steps in `docs/ios-testflight.md`. There is no "forgot password" yet; friends will need one.
+
+**Next:** "Bowl icon in the iPhone app", so the friends' build has it.
+
+---
+
 ## 2026-12-28 — Two looks: "For My Wife" and "Recipe Rhythm"
 
 **Done:** the app's name, logo and letter now follow a look saved on the household (`households.look`, migration `20261228000001`; `src/lib/looks.js`, `useLook()`). Matt and Sara's household keeps today's look; everyone else gets Recipe Rhythm with the new bowl logo, same orange, no letter. A device remembers its look for the sign-in page. Branch `claude/project-thread-pxuuo5`.

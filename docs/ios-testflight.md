@@ -36,6 +36,18 @@ If **Send to TestFlight** fails, open that step. It asks Apple what the key can 
 
 You need a new build only when something in `ios/` or `capacitor.config.json` changes, or before 90 days are up. Everything else reaches phones when `main` deploys.
 
+## Inviting friends
+
+Friends are "external testers", so Apple reviews the first build (PRD-010 phase 2). You need the internal group from above first.
+
+1. In Vercel, set `VITE_CONTACT_EMAIL` (Production) to the address the privacy policy should show, then redeploy.
+2. Make an account in the app for Apple's reviewer, and add a few recipes to it. Not yours: they'll see what's in it.
+3. App Store Connect → TestFlight → **Test Information**: what the app does, a feedback email, your contact details, and the reviewer's sign-in. Where it asks for a privacy policy, use `https://recipe-rhythm.vercel.app/privacy`. In the notes, say that AI is optional and asks first, and that Delete my account is at the bottom of Settings.
+4. **External Testing → +**: make a group, add the build, submit it for review.
+5. Once it's approved, turn on the group's **public link**, set a tester limit, and send the link.
+
+The risk to know about: Apple can turn down an app that is only a website in a frame (guideline 4.2). In the notes, point to the Share menu, which a website can't do.
+
 ## With Xcode instead
 
 `npm ci && npm run ios:sync`, then open `ios/App/App.xcodeproj` and pick your team for both targets.

@@ -37,9 +37,10 @@
 
 import { randomUUID } from 'node:crypto'
 
-const USER = { id: 'test-user', email: 'test@example.com' }
+// Both have said yes to the AI question; e2e/friends-ready.spec.js covers being asked.
+const USER = { id: 'test-user', email: 'test@example.com', user_metadata: { ai_allowed: true } }
 /** A second account in the same household (two-phone tests). */
-export const MATT = { id: 'matt-user', email: 'matt@example.com' }
+export const MATT = { id: 'matt-user', email: 'matt@example.com', user_metadata: { ai_allowed: true } }
 export const HER = USER
 export const HOUSEHOLD = 'test-household'
 const KITCHEN = ['vault', 'meals', 'meal_plans', 'meal_plan_items', 'household_preferences',
