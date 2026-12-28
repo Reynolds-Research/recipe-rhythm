@@ -11,10 +11,6 @@ import { AuthScreen, EmailField, ErrorNote, GoodNote, SubmitButton } from './Aut
  * are. When it's right, Supabase signs them in and announces
  * PASSWORD_RECOVERY; App.jsx hears that and shows NewPassword.
  */
-const sendProblem = (error) => error.code === 'over_email_send_rate_limit'
-  ? 'A lot of codes have been asked for. Wait a minute, then try again.'
-  : 'We couldn’t send the email. Check your connection and try again in a few minutes.'
-
 const codeProblem = (error) => error.code === 'otp_expired'
   ? 'That code didn’t work. Check it against the newest email, or send a new code.'
   : 'We couldn’t check the code. Wait a moment and try again.'
@@ -33,7 +29,11 @@ export default function ForgotPassword({ startEmail, onBack }) {
     setResent(false)
     const { error } = await supabase.auth.resetPasswordForEmail(email)
     setBusy(false)
-    if (error) return setProblem(sendProblem(error))
+    // "Too soon for another" only comes back for an email that has an account.
+    // Saying so would give that away, so it looks the same as a sent code.
+    if (error && error.code !== 'over_email_send_rate_limit') {
+      return setProblem('We couldn’t send the email. Check your connection and try again in a few minutes.')
+    }
     rememberReset({ email })
     setCode('')
     setResent(sent)
@@ -86,7 +86,7 @@ export default function ForgotPassword({ startEmail, onBack }) {
           </>
         )}
         <ErrorNote>{problem}</ErrorNote>
-        <GoodNote>{resent && 'We sent a new code. Older ones no longer work.'}</GoodNote>
+        <GoodNote>{resent && 'Use the newest email you get. If none comes, wait a minute and send another.'}</GoodNote>
         <SubmitButton busy={busy} busyLabel="One moment…" disabled={sent ? !code.trim() : !email}>
           {sent ? 'Continue' : 'Email me a code'}
         </SubmitButton>

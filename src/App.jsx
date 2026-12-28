@@ -21,6 +21,9 @@ import InstallPrompt from './components/InstallPrompt'
 import AiConsentSheet from './components/AiConsentSheet'
 import Privacy from './components/Privacy'
 
+// Opened from a password reset link? Read now: Supabase clears the address as it signs them in.
+const fromResetLink = /[#&]type=recovery(&|$)/.test(window.location.hash)
+
 export default function App() {
   const [session, setSession]         = useState(null)
   const [loadingSession, setLoadingSession] = useState(true)
@@ -34,6 +37,8 @@ export default function App() {
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
+      // PASSWORD_RECOVERY comes a moment later; don't show the app until then.
+      if (fromResetLink && session) setResettingId(session.user.id)
       setSession(session)
       setLoadingSession(false)
     })
@@ -58,8 +63,9 @@ export default function App() {
   // Wait for sign-in before collecting: until then it stays safe in the iPhone app.
   const signedInId = session?.user.id
   const look = useHouseholdLook(signedInId)
+  const canCollect = signedInId && resettingId !== signedInId
   useEffect(() => {
-    if (!signedInId) return
+    if (!canCollect) return
     const stop = onSharedRecipe((item) => {
       setShared(item)
       setMenuOpen(false)
@@ -70,7 +76,7 @@ export default function App() {
       stop()
       setShared(null) // signed out: the next person isn't offered it
     }
-  }, [signedInId])
+  }, [signedInId, canCollect])
 
   if (loadingSession) {
     return <div className="min-h-screen bg-cream-50 flex items-center justify-center"><Loader2 className="animate-spin text-brand-500" size={32} /></div>

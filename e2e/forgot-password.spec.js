@@ -84,8 +84,16 @@ test('email, code, new password, and into the app', async ({ page }) => {
 
 test('a reset link also asks for a new password', async ({ page }) => {
   const sent = await start(page)
+  // Notes it if the app itself shows, even for a moment, before the new password.
+  await page.addInitScript(() => {
+    new MutationObserver(() => {
+      if (document.querySelector('nav')) window.appShown = true
+    }).observe(document, { childList: true, subtree: true })
+  })
   const s = session()
   await page.goto(`/#access_token=${s.access_token}&refresh_token=r&expires_in=3600&token_type=bearer&type=recovery`)
+  await expect(page.getByLabel('New password')).toBeVisible()
+  expect(await page.evaluate(() => window.appShown)).toBeUndefined()
   await choosePassword(page)
   expect(sent.password).toEqual(['a-new-password'])
 })

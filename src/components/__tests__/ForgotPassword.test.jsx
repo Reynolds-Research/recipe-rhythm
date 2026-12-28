@@ -39,15 +39,26 @@ describe('asking for a code', () => {
     expect(await screen.findByText(/If friend@example.test has an account/)).toBeInTheDocument()
   })
 
-  it.each([
-    ['over_email_send_rate_limit', /Wait a minute/],
-    ['email_address_not_authorized', /couldn’t send the email/],
-  ])('says so when the email is refused (%s), and stays put', async (code, message) => {
-    auth.resetPasswordForEmail = vi.fn(async () => ({ error: { code, message: 'raw' } }))
+  // Supabase only says "too soon" for an email that has an account, so the
+  // screen must look the same as when a code was sent.
+  it('gives nothing away when a second code is asked for too soon', async () => {
     const user = userEvent.setup()
     render(<Auth />)
     await askForCode(user)
-    expect(await screen.findByRole('alert')).toHaveTextContent(message)
+    await user.click(await screen.findByRole('button', { name: 'Send a new code' }))
+    const usual = (await screen.findByRole('status')).textContent
+    auth.resetPasswordForEmail = vi.fn(async () => ({ error: { code: 'over_email_send_rate_limit', message: 'raw' } }))
+    await user.click(button('Send a new code'))
+    expect((await screen.findByRole('status')).textContent).toBe(usual)
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('says so when the email can’t be sent, and stays put', async () => {
+    auth.resetPasswordForEmail = vi.fn(async () => ({ error: { code: 'unexpected_failure', message: 'raw' } }))
+    const user = userEvent.setup()
+    render(<Auth />)
+    await askForCode(user)
+    expect(await screen.findByRole('alert')).toHaveTextContent(/couldn’t send the email/)
     expect(button('Email me a code')).toBeEnabled()
   })
 
@@ -87,7 +98,7 @@ describe('entering the code', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(/didn’t work/)
     await user.click(button('Send a new code'))
     expect(auth.resetPasswordForEmail).toHaveBeenCalledTimes(2)
-    expect(await screen.findByText('We sent a new code. Older ones no longer work.')).toBeInTheDocument()
+    expect(await screen.findByText(/Use the newest email/)).toBeInTheDocument()
   })
 
   // iPhones often restart a web app while you're in Mail reading the code.

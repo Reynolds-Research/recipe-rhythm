@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
-const fake = vi.hoisted(() => ({ session: null, onAuth: null, updateUser: null, signOut: null }))
+const fake = vi.hoisted(() => ({ session: null, onAuth: null, updateUser: null, signOut: null, collect: null }))
 vi.mock('../lib/supabase', () => ({
   supabase: {
     auth: {
@@ -18,7 +18,7 @@ vi.mock('../lib/supabase', () => ({
     },
   },
 }))
-vi.mock('../lib/nativeApp', () => ({ onSharedRecipe: () => () => {} }))
+vi.mock('../lib/nativeApp', () => ({ onSharedRecipe: () => { fake.collect(); return () => {} } }))
 vi.mock('../pages/PrepTable', () => ({ default: () => <p>prep table</p> }))
 vi.mock('../pages/AddRecipe', () => ({ default: () => null }))
 vi.mock('../pages/Vault', () => ({ default: () => null }))
@@ -37,6 +37,7 @@ const save = async (user, password = 'a-new-password') => {
 beforeEach(() => {
   localStorage.clear()
   fake.session = null
+  fake.collect = vi.fn()
   fake.updateUser = vi.fn(async () => ({ error: null }))
   fake.signOut = vi.fn(async () => { fake.onAuth('SIGNED_OUT', null); return { error: null } })
 })
@@ -70,6 +71,15 @@ describe('choosing a new password', () => {
     second.unmount()
     render(<App />)
     expect(await screen.findByText('prep table')).toBeInTheDocument()
+  })
+
+  it('leaves something shared from the iPhone waiting until the app opens', async () => {
+    const user = userEvent.setup()
+    await start()
+    expect(fake.collect).not.toHaveBeenCalled()
+    await save(user)
+    await screen.findByText('prep table')
+    expect(fake.collect).toHaveBeenCalled()
   })
 
   it('shows why a password was too weak', async () => {
