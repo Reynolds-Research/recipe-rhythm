@@ -67,13 +67,14 @@ export default function PolicyText() {
         <List>
           <li><strong>Supabase</strong> stores your account and your kitchen.</li>
           <li><strong>Vercel</strong> runs the website and its server.</li>
+          <li><strong>Google</strong> supplies the app’s lettering (Google Fonts), so it sees your internet address and browser type when the app opens.</li>
           <li><strong>Recipe websites:</strong> when you add a link, our server opens that page. The site doesn’t learn who asked.</li>
           <li><strong>Amazon</strong> gets your grocery list only when you tap Send to Whole Foods.</li>
           <li><strong>Your phone or browser’s maker</strong> may turn your speech into text when you use the microphone.</li>
         </List>
         <P>
-          These companies handle it to provide their service, and have to protect it. Amazon and recipe
-          websites follow their own privacy policies.
+          These companies handle it to provide their service, and have to protect it. Google, Amazon and
+          recipe websites follow their own privacy policies.
         </P>
       </Part>
 

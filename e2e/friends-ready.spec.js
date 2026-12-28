@@ -70,15 +70,24 @@ test('nothing goes to the AI before Allow; then it isn’t asked again', async (
   await page.reload()
   await settings(page)
   await expect(page.getByRole('switch')).toBeChecked()
+  await page.getByRole('button', { name: 'Privacy policy' }).click()
+  await expect(page.getByRole('heading', { name: 'Privacy policy' })).toBeVisible()
 })
 
-test('Don’t allow: nothing is sent, and the recipe can still be saved', async ({ page }) => {
+test('Don’t allow: nothing is sent, and saving and planning still work', async ({ page }) => {
   const { calls } = await start(page, { user: NEW_FRIEND })
   await describeTacos(page)
   await page.getByRole('button', { name: 'Don’t allow' }).click()
   await expect(page.getByText(/AI help is turned off.*You can still save it/)).toBeVisible()
   await page.waitForTimeout(600)
   await shot(page, '4-ai-off')
+  await page.getByLabel('Name', { exact: true }).fill('Beef Tacos')
+  await page.getByRole('button', { name: 'Save to Cookbook' }).click()
+  await page.getByRole('button', { name: /Put it on the Maybe list/ }).click()
+  await expect(page.getByText('Beef Tacos is on the Maybe list')).toBeVisible()
+  await page.getByRole('button', { name: 'Prep Table' }).click()
+  await page.getByRole('tab', { name: /Maybe/ }).click()
+  await expect(page.getByText('Beef Tacos').first()).toBeVisible()
   expect(calls).toEqual([])
 })
 

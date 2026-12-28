@@ -75,6 +75,14 @@ describe('the saved answer', () => {
     expect((await apiFetch('/api/a')).status).toBe(200)
   })
 
+  it('a newer answer from another device wins over this one’s', async () => {
+    await saveAiAnswer('u1', true)
+    auth.session = signedIn(false)
+    auth.session.user.user_metadata.ai_answered_at = '2999-01-01T00:00:00.000Z'
+    expect((await apiFetch('/api/a')).status).toBe(403)
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
   it('if it can’t be saved, a no still stands but a yes doesn’t', async () => {
     auth.updateUser = async () => ({ error: new Error('offline') })
     await expect(saveAiAnswer('u1', true)).rejects.toThrow('offline')

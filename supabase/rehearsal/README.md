@@ -156,7 +156,7 @@ same 17 columns naming an account.
 | A | `fingerprint_public.sql` | `f4d3e035…` / 1313 / `b41c5354…` |
 | 1 | `../migrations/20261229000001_delete_account.sql` | Success |
 | 2 | `../migrations/verify_20261229000001.sql` | 4/4 pass |
-| 3 | `12_delete_account_checks.sql` | 16/16 ok, then both refused (all undone) |
+| 3 | `12_delete_account_checks.sql` | 16/16 ok, then both refused (all undone). Run again after the review added the grocery list and meal: 16/16 |
 | 4 | `../migrations/rollback_20261229000001.sql` | function gone |
 | B | `fingerprint_public.sql` | **identical** to A |
 | 5 | step 1 again | Success; the function's body matches the file (md5 `e7d6d6eb…`) |

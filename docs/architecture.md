@@ -55,7 +55,7 @@ header, or the `VITE_ANTHROPIC_API_KEY` env var name.
 | POST   | `/api/swap-suggestions`   | Returns 3 AI-suggested dinner recipe names.      |
 | POST   | `/api/delete-account`     | Deletes the signed-in person's own account (PRD-010 2.2). No AI. |
 
-Both `/api/*` endpoints return `503 { error: 'api_key_missing' }` when
+The AI endpoints return `503 { error: 'api_key_missing' }` when
 `ANTHROPIC_API_KEY` is unset and `502 { error: 'upstream_failed' }` or
 `{ error: 'parse_failed' }` on upstream issues.
 

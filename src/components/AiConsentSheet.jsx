@@ -71,8 +71,8 @@ export default function AiConsentSheet({ userId }) {
                   {name} uses Claude, an AI service from Anthropic, to read recipes and build your grocery list.
                 </p>
                 <p className="body-text">
-                  <strong>What’s sent:</strong> the recipe names, links, text and pictures you add, and what’s on
-                  the week you’re shopping for. Not your email address or your name.
+                  <strong>What’s sent:</strong> the recipe names, links, text and pictures you add, what’s on the
+                  week you’re shopping for, your pantry staples and how many you cook for. Not your email address or your name.
                 </p>
                 <p className="body-text">
                   Without it, you can still save recipes and plan meals by hand. Change your mind any time in Settings.

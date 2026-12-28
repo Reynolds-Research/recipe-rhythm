@@ -68,7 +68,7 @@ The Share menu entry is a separate small program. It can't talk to the website, 
 - 2.2 She can delete her account in the app; it says what happens to a shared kitchen. **Decided by Matt 2026-12-28:** a shared kitchen stays with the other person, without the leaver's name on it; when the last person leaves, everything is deleted.
   - Settings → Delete my account; nothing happens until DELETE is typed; it ends on the sign-in page saying it's done.
   - Alone: recipes, photos, plans, lists, preferences and the sign-in are gone. Shared: only the sign-in, name, own nights and own notes.
-  - Only the signed-in person's own account, in one all-or-nothing database step. If the photos can't be deleted, nothing else is.
+  - Only the signed-in person's own account, in one all-or-nothing database step. Photos go only after that step has worked, so a failure never costs photos.
   - Deleting an account doesn't give back the shared $20 of AI (ADR-006).
 - 2.3 Before the first AI call of any kind, the app says what is sent to Anthropic and asks. Nothing is sent before a yes, or after a no; everything that isn't AI keeps working. The answer is kept on the account and can be changed in Settings.
 - 2.4 A privacy policy page, linked from sign-in and Settings, with its own address (`/privacy`) for App Store Connect. It names who gets data and how to delete it.

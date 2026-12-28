@@ -15,13 +15,15 @@
 import { supabase } from './supabase.js'
 import { clearAiPause } from './aiPause.js'
 
-const answers = new Map() // userId → boolean, given since the app opened
+const answers = new Map() // userId → { allowed, at }, given on this device since the app opened
 let ask = null            // the sheet's way in: () => Promise<boolean>
 let asking = null         // one question at a time, however many are waiting
 
-/** true, false, or null when they haven't been asked. */
+/** true, false, or null when they haven't been asked. The newest answer wins, so one given on another device counts here too. */
 export function savedAiAnswer(user) {
-  const saved = answers.get(user?.id) ?? user?.user_metadata?.ai_allowed
+  const { ai_allowed: onAccount, ai_answered_at: at = '' } = user?.user_metadata ?? {}
+  const here = answers.get(user?.id)
+  const saved = here && here.at >= at ? here.allowed : onAccount
   return typeof saved === 'boolean' ? saved : null
 }
 
@@ -37,9 +39,10 @@ export async function aiAllowed(user) {
 /** File the answer. It counts right away; rejects if it couldn't be saved to the account. */
 export async function saveAiAnswer(userId, allowed) {
   const before = answers.get(userId)
-  answers.set(userId, allowed)
+  const at = new Date().toISOString()
+  answers.set(userId, { allowed, at })
   const { error } = await supabase.auth.updateUser({
-    data: { ai_allowed: allowed, ai_answered_at: new Date().toISOString() },
+    data: { ai_allowed: allowed, ai_answered_at: at },
   })
   if (error) {
     // A no stands even if it couldn't be saved. A yes that isn't on record doesn't.

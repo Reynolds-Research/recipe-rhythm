@@ -8,18 +8,23 @@ import { createDeleteAccountHandler, photoPath } from '../../../api/_lib/deleteA
 
 const urlOf = (path) => `https://x.supabase.co/storage/v1/object/public/recipe_images/${path}`
 
-/** A fake kitchen: who lives in it, the photos on its recipes, the files each person uploaded. */
-function fake({ members = ['me'], recipePhotos = [], files = {}, fail = {} } = {}) {
+/**
+ * A fake database. `kitchen`: photos on the recipes in their kitchen; `after`:
+ * photos on every recipe left once the account is gone; `files`: uploads.
+ */
+function fake({ kitchen = [], after = [], files = {}, fail = {} } = {}) {
   const steps = []
   const answer = (data, error) => Promise.resolve({ data: error ? null : data, error: error ?? null })
   const supabase = {
-    from(table) {
+    from: () => {
+      let everybody = true
       const query = {
         select: () => query,
-        eq: () => query,
-        not: () => answer(recipePhotos.map((image_url) => ({ image_url })), fail.recipes),
-        maybeSingle: () => answer(members.length ? { household_id: 'h1' } : null),
-        then: (ok, bad) => answer(table === 'household_members' ? members.map((user_id) => ({ user_id })) : []).then(ok, bad),
+        like: () => query,
+        order: () => query,
+        eq: () => { everybody = false; return query },
+        maybeSingle: () => answer({ household_id: 'h1' }, fail.member),
+        range: (from, to) => answer((everybody ? after : kitchen).slice(from, to + 1).map((image_url) => ({ image_url })), everybody ? fail.after : fail.recipes),
       }
       return query
     },
@@ -43,44 +48,55 @@ async function run(supabase, { body = { confirm: 'DELETE' }, user = { id: 'me' }
 beforeEach(() => { vi.spyOn(console, 'error').mockImplementation(() => {}) })
 
 describe('delete-account', () => {
-  it('living alone: every photo goes, then the account', async () => {
+  it('living alone: the account goes, then every photo', async () => {
     const { supabase, steps } = fake({
       files: { me: ['1.jpg', 'loose.jpg'] },
-      recipePhotos: [urlOf('me/1.jpg'), urlOf('left-earlier/2.jpg'), 'https://elsewhere.test/3.jpg'],
+      kitchen: [urlOf('me/1.jpg'), urlOf('left-earlier/2.jpg')],
     })
     const res = await run(supabase)
     expect(res.body).toEqual({ deleted: true, kitchen: 'deleted' })
     expect(steps).toEqual([
-      ['photos', ['me/1.jpg', 'me/loose.jpg', 'left-earlier/2.jpg']],
       ['rr_delete_account', { p_user_id: 'me' }],
+      ['photos', ['me/1.jpg', 'me/loose.jpg', 'left-earlier/2.jpg']],
     ])
   })
 
-  it('sharing a kitchen: photos on its recipes stay for the other person', async () => {
+  it('a photo that a remaining recipe shows stays: the other person’s kitchen, or anyone else’s', async () => {
     const { supabase, steps } = fake({
-      members: ['me', 'sara'], files: { me: ['1.jpg', 'loose.jpg'] }, recipePhotos: [urlOf('me/1.jpg'), urlOf('sara/2.jpg')],
+      files: { me: ['1.jpg', 'loose.jpg'] },
+      kitchen: [urlOf('me/1.jpg'), urlOf('stranger/2.jpg')],
+      after: [urlOf('me/1.jpg'), urlOf('stranger/2.jpg')],
     })
     await run(supabase)
-    expect(steps[0]).toEqual(['photos', ['me/loose.jpg']])
+    expect(steps[1]).toEqual(['photos', ['me/loose.jpg']])
   })
 
-  it('looks past the first 1,000 files', async () => {
+  it('looks past the first 1,000 files and recipes', async () => {
     const names = Array.from({ length: 1001 }, (_, i) => `${i}.jpg`)
-    const { supabase, steps } = fake({ files: { me: names } })
+    const { supabase, steps } = fake({ files: { me: names }, after: names.map((n) => urlOf(`her/${n}`)).concat(urlOf('me/7.jpg')) })
     await run(supabase)
-    expect(steps.filter(([s]) => s === 'photos').flatMap(([, p]) => p)).toHaveLength(1001)
+    const gone = steps.filter(([s]) => s === 'photos').flatMap(([, p]) => p)
+    expect(gone).toHaveLength(1000)
+    expect(gone).not.toContain('me/7.jpg')
   })
 
-  it.each(['list', 'remove', 'recipes'])('if the photos can’t be deleted (%s), the account is left alone', async (step) => {
+  it.each(['list', 'member', 'recipes'])('if the photos can’t be listed (%s), nothing is deleted', async (step) => {
     const { supabase, steps } = fake({ files: { me: ['1.jpg'] }, fail: { [step]: new Error('down') } })
-    const res = await run(supabase)
-    expect(res.statusCode).toBe(500)
-    expect(steps.some(([s]) => s === 'rr_delete_account')).toBe(false)
+    expect((await run(supabase)).statusCode).toBe(500)
+    expect(steps).toEqual([])
   })
 
-  it('says so when the database step fails', async () => {
-    const res = await run(fake({ fail: { rpc: new Error('no') } }).supabase)
-    expect(res).toMatchObject({ statusCode: 500, body: { error: 'delete_failed' } })
+  it('if the account can’t be deleted, every photo is still there', async () => {
+    const { supabase, steps } = fake({ files: { me: ['1.jpg'] }, kitchen: [urlOf('me/1.jpg')], fail: { rpc: new Error('no') } })
+    expect(await run(supabase)).toMatchObject({ statusCode: 500, body: { error: 'delete_failed' } })
+    expect(steps.some(([s]) => s === 'photos')).toBe(false)
+  })
+
+  it.each(['remove', 'after'])('if the photos can’t be deleted afterwards (%s), it’s logged and the account is still gone', async (step) => {
+    const { supabase, steps } = fake({ files: { me: ['1.jpg'] }, fail: { [step]: new Error('down') } })
+    expect((await run(supabase)).body.deleted).toBe(true)
+    expect(steps.filter(([s]) => s === 'photos')).toHaveLength(step === 'remove' ? 2 : 0)
+    expect(console.error).toHaveBeenCalledWith(expect.stringContaining('recipe_images/me'), 'down')
   })
 
   it('deletes the signed-in account, whatever the request says', async () => {

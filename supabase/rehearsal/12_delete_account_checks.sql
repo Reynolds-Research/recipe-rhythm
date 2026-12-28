@@ -3,7 +3,7 @@
 -- Refuses to run where there are real accounts. Every item should say ok.
 DO $$
 DECLARE
-  her uuid; him uuid; solo uuid; home uuid; solo_home uuid; old_home uuid;
+  her uuid; him uuid; solo uuid; home uuid; solo_home uuid; old_home uuid; his_list uuid;
   nobody constant uuid := '00000000-0000-4000-8000-000000000000';
   r text := ''; kept_before int; n int; v jsonb; w date := date_trunc('week', current_date)::date - 1;
   mon date := date_trunc('month', now() AT TIME ZONE 'UTC')::date;
@@ -26,7 +26,7 @@ BEGIN
   INSERT INTO public.meal_plans (user_id, household_id, period_start, period_end) VALUES (him, home, '2031-01-01', '2031-01-05');
   INSERT INTO public.meal_plan_items (user_id, household_id, meal_plan_id, scheduled_date, position, name)
     SELECT him, home, id, '2031-01-01', 0, 'His old plan' FROM public.meal_plans WHERE period_start = '2031-01-01';
-  INSERT INTO public.grocery_lists (user_id, household_id) VALUES (him, home);
+  INSERT INTO public.grocery_lists (user_id, household_id) VALUES (him, home) RETURNING id INTO his_list;
   UPDATE public.household_preferences SET user_id = him WHERE household_id = home;
   INSERT INTO public.planned_meals (user_id, household_id, planned_on, name, assigned_to)
     VALUES (him, home, w + 1, 'His pie', him), (her, home, w + 2, 'Her soup', him), (solo, solo_home, w + 1, 'Solo pie', NULL);
@@ -50,8 +50,10 @@ BEGIN
        + (SELECT count(*) FROM public.vault_options WHERE value = 'Test-only' AND user_id = her)
        + (SELECT count(*) FROM public.household_preferences WHERE household_id = home AND user_id = her)
        + (SELECT count(*) FROM public.planned_meals WHERE household_id = home AND name IN ('His pie', 'Her soup') AND assigned_to IS NULL)
+       + (SELECT count(*) FROM public.grocery_lists WHERE id = his_list AND user_id = her)
+       + (SELECT count(*) FROM public.meals WHERE household_id = home AND name = 'His toast' AND user_id IS NULL)
     INTO n;
-  r := r || ' | plans, options, preferences stay ' || CASE WHEN n = 6 THEN 'ok' ELSE 'BAD ' || n END;
+  r := r || ' | plans, options, preferences, grocery list, meal stay ' || CASE WHEN n = 8 THEN 'ok' ELSE 'BAD ' || n END;
   SELECT count(*) INTO n FROM public.cook_nights WHERE cooks_on BETWEEN '2031-02-01' AND '2031-02-03';
   r := r || ' | only her night left ' || CASE WHEN n = 1 THEN 'ok' ELSE 'BAD ' || n END;
   SELECT count(*) INTO n FROM public.week_ready WHERE user_id = him;
