@@ -11,7 +11,7 @@
  *   3. Only then delete the photos no recipe shows any more. They're files,
  *      which the database can't delete. The other way round, a failed step 2
  *      would leave them their account with every photo gone. If this step
- *      fails, the account is still gone; the log says which folder to clear.
+ *      fails, the account is still gone; the log lists the files to clear.
  *
  * Whose account it is comes from the sign-in token, never from the request.
  */
@@ -77,7 +77,7 @@ export function createDeleteAccountHandler({ supabase }) {
       const done = check(await supabase.rpc('rr_delete_account', { p_user_id: req.user.id }))
       await deleteUnused(supabase, photos)
         .catch(() => deleteUnused(supabase, photos)) // a hiccup: once more
-        .catch((err) => console.error(`[api] delete-account: photos left in ${BUCKET}/${req.user.id}:`, err?.message || err))
+        .catch((err) => console.error(`[api] delete-account: photos left in ${BUCKET}: ${photos.join(', ')}:`, err?.message || err))
       return res.json({ deleted: true, kitchen: done?.kitchen })
     } catch (err) {
       console.error('[api] delete-account failed:', err?.message || err)

@@ -96,7 +96,7 @@ describe('delete-account', () => {
     const { supabase, steps } = fake({ files: { me: ['1.jpg'] }, fail: { [step]: new Error('down') } })
     expect((await run(supabase)).body.deleted).toBe(true)
     expect(steps.filter(([s]) => s === 'photos')).toHaveLength(step === 'remove' ? 2 : 0)
-    expect(console.error).toHaveBeenCalledWith(expect.stringContaining('recipe_images/me'), 'down')
+    expect(console.error).toHaveBeenCalledWith(expect.stringContaining('recipe_images: me/1.jpg'), 'down')
   })
 
   it('deletes the signed-in account, whatever the request says', async () => {
