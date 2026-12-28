@@ -1,22 +1,4 @@
 {
-  "status": "failed",
-  "failedTests": [
-    "e1d5ade5e13fdffd6ec3-0f34bdeed428f23b20bf",
-    "e1d5ade5e13fdffd6ec3-cb5b8dde9c311080a814",
-    "e1d5ade5e13fdffd6ec3-6ccbee2fa0c7610668d0",
-    "e1d5ade5e13fdffd6ec3-acdd3eb1c829cbb0584f",
-    "b2ebe557afc7686d914e-9ed51722948fda5a8b19",
-    "b2ebe557afc7686d914e-1fea96699ac7efef47dc",
-    "b2ebe557afc7686d914e-99d2d4feb98649210688",
-    "ef79daf4fb16f6f22d8d-0bc0e1ec7046fcb6a852",
-    "ef79daf4fb16f6f22d8d-bbfa902d8aa1b4bd402b",
-    "ef79daf4fb16f6f22d8d-a85483d80a75bc9c9c4e",
-    "ef79daf4fb16f6f22d8d-2f78b7377cea5f4f57f0",
-    "d64cb1aeaabb97126ff5-77d12f079825dcd66337",
-    "cea25225aae3637eb3f2-15da05718af193fa2e36",
-    "cea25225aae3637eb3f2-ea8a12d356bf015a2719",
-    "88f3c38d2dbea463e1e4-a863e2cbcdf8927bc56b",
-    "a62ba2af2b6d888bc1cb-46f7077ecd7ea82cad75",
-    "a62ba2af2b6d888bc1cb-bd6df12645ef4fd3e13c"
-  ]
+  "status": "passed",
+  "failedTests": []
 }

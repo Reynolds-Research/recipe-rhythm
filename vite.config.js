@@ -2,6 +2,38 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 
+// What a phone's home screen uses for the app's name and icons.
+export const manifest = {
+  // Everyone's version. Sara's household has its own copy with her name and
+  // icons: public/manifest-for-my-wife.webmanifest (src/lib/looks.js picks).
+  name: 'Recipe Rhythm',
+  short_name: 'Recipe Rhythm',
+  description: 'A meal-planning and recipe app.',
+  theme_color: '#D74520',
+  background_color: '#ffffff',
+  display: 'standalone',
+  orientation: 'portrait',
+  start_url: '/',
+  icons: [
+    {
+      src: '/icons/recipe-rhythm-192x192.png',
+      sizes: '192x192',
+      type: 'image/png',
+    },
+    {
+      src: '/icons/recipe-rhythm-512x512.png',
+      sizes: '512x512',
+      type: 'image/png',
+    },
+    {
+      src: '/icons/recipe-rhythm-512x512-maskable.png',
+      sizes: '512x512',
+      type: 'image/png',
+      purpose: 'maskable',
+    },
+  ],
+}
+
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [
@@ -13,36 +45,7 @@ export default defineConfig({
       // errors, change `injectRegister` to null and add `selfDestroying: true` here
       // for manifest-only mode (install prompt + icons still work, offline doesn't).
 
-      manifest: {
-        // Everyone's version. Sara's household has its own copy with her name and
-        // icons: public/manifest-for-my-wife.webmanifest (src/lib/looks.js picks).
-        name: 'Recipe Rhythm',
-        short_name: 'Recipe Rhythm',
-        description: 'A meal-planning and recipe app.',
-        theme_color: '#D74520',
-        background_color: '#ffffff',
-        display: 'standalone',
-        orientation: 'portrait',
-        start_url: '/',
-        icons: [
-          {
-            src: '/icons/recipe-rhythm-192x192.png',
-            sizes: '192x192',
-            type: 'image/png',
-          },
-          {
-            src: '/icons/recipe-rhythm-512x512.png',
-            sizes: '512x512',
-            type: 'image/png',
-          },
-          {
-            src: '/icons/recipe-rhythm-512x512-maskable.png',
-            sizes: '512x512',
-            type: 'image/png',
-            purpose: 'maskable',
-          },
-        ],
-      },
+      manifest,
 
       workbox: {
         navigateFallback: '/index.html',
