@@ -17,6 +17,8 @@ import ChipPicker from '../../pages/Vault/ChipPicker'
 import Logo from '../Logo'
 import { useLook } from '../../hooks/useLook'
 import YourName from './YourName'
+import AiSwitch from './AiSwitch'
+import DeleteAccount from './DeleteAccount'
 import { useHaptics } from '../../hooks/useHaptics'
 
 /**
@@ -44,7 +46,7 @@ function bucketIdForMinutes(minutes) {
   return match ? match.id : null
 }
 
-export default function Preferences({ userId, onOpenAbout }) {
+export default function Preferences({ userId, user = { id: userId }, onOpenAbout, onOpenPrivacy, onAccountDeleted }) {
   const { name: lookName, letter } = useLook()
   const { trigger } = useHaptics()
   const [prefs, setPrefs] = useState(null)
@@ -599,6 +601,18 @@ export default function Preferences({ userId, onOpenAbout }) {
             )}
           </section>
         )}
+
+        <AiSwitch key={userId} user={user} />
+
+        <section aria-labelledby="pref-account-label">
+          <h2 id="pref-account-label" className="section-heading mb-2">Your account</h2>
+          <div className="flex flex-col items-start gap-1">
+            <button type="button" onClick={onOpenPrivacy} className="min-h-[44px] text-base font-semibold text-brand-600 underline">
+              Privacy policy
+            </button>
+            <DeleteAccount key={userId} user={user} onDeleted={onAccountDeleted} />
+          </div>
+        </section>
       </div>
 
       {letter && <div className="border-t border-cream-100 mt-4">

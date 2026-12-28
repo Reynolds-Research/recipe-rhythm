@@ -16,6 +16,8 @@ import ErrorBoundary from './components/ErrorBoundary'
 import About from './components/About'
 import MothersDayCard from './components/MothersDayCard'
 import InstallPrompt from './components/InstallPrompt'
+import AiConsentSheet from './components/AiConsentSheet'
+import Privacy from './components/Privacy'
 
 export default function App() {
   const [session, setSession]         = useState(null)
@@ -23,6 +25,7 @@ export default function App() {
   const [page, setPage]               = useState('brainstorm')
   const [addOpened, setAddOpened]     = useState(false)
   const [menuOpen, setMenuOpen]       = useState(false)
+  const [accountDeleted, setAccountDeleted] = useState(false)
   const [shared, setShared]           = useState(null) // from the iPhone Share menu, for Forage
 
   useEffect(() => {
@@ -33,6 +36,7 @@ export default function App() {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       // A different account may be signing in: forget the remembered household.
       if (event === 'SIGNED_IN' || event === 'SIGNED_OUT') clearHouseholdCache()
+      if (event === 'SIGNED_IN') setAccountDeleted(false)
       setSession(session)
     })
     return () => subscription.unsubscribe()
@@ -60,7 +64,7 @@ export default function App() {
   }
 
   if (!session) {
-    return <LookContext value={look}><Auth /></LookContext>
+    return <LookContext value={look}><Auth accountDeleted={accountDeleted} /></LookContext>
   }
 
   const userId = session.user.id
@@ -102,8 +106,15 @@ export default function App() {
         )}
         {/* TODO: convert page-state routing to <NavLink> + <Route> (react-router is already installed). */}
         {(page === 'settings' || (page === 'about' && !look.letter)) && (
-          <Preferences userId={userId} onOpenAbout={() => setPage('about')} />
+          <Preferences
+            userId={userId}
+            user={session.user}
+            onOpenAbout={() => setPage('about')}
+            onOpenPrivacy={() => setPage('privacy')}
+            onAccountDeleted={() => { setAccountDeleted(true); setPage('brainstorm'); setSession(null) }}
+          />
         )}
+        {page === 'privacy' && <Privacy onBack={() => setPage('settings')} />}
         {page === 'about' && look.letter && (
           <About onBack={() => setPage('settings')} />
         )}
@@ -142,6 +153,7 @@ export default function App() {
         onSignOut={() => supabase.auth.signOut()}
       />
       <InstallPrompt />
+      <AiConsentSheet userId={userId} />
     </div>
     </LookContext>
   )
