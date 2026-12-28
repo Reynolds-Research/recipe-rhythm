@@ -1,5 +1,6 @@
 import { useEffect, useId, useState } from 'react'
 import { supabase } from '../../lib/supabase'
+import { useLook } from '../../hooks/useLook'
 import { loadMembers, setMyName } from '../../lib/cookNights'
 
 /**
@@ -9,6 +10,7 @@ import { loadMembers, setMyName } from '../../lib/cookNights'
  * and the other person then sees "Partner's night".
  */
 export default function YourName({ userId }) {
+  const { exampleName } = useLook()
   const inputId = useId()
   const [saved, setSaved] = useState(null)      // the name in the database
   const [draft, setDraft] = useState('')
@@ -55,7 +57,7 @@ export default function YourName({ userId }) {
       </div>
       <form onSubmit={save} className="space-y-2">
         <label htmlFor={inputId} className="helper-text block">
-          Your household sees it on the nights you cook, like “Matt’s night”.
+          Your household sees it on the nights you cook, like “{exampleName}’s night”.
         </label>
         <div className="flex items-center gap-2">
           <input

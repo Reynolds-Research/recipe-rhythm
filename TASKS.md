@@ -111,6 +111,20 @@ _Spec: [`docs/prds/PRD-010-iphone-app.md`](docs/prds/PRD-010-iphone-app.md). Tes
 - [ ] **Phase 2 · Ready for friends** — account deletion, AI permission, privacy policy, sign-in wording, public link. After the household AI cap. Split before starting: account deletion is its own session.
   - **Done when:** PRD-010 criteria 2.1–2.6 are met.
 
+## 🎨 Two looks: "For My Wife" and "Recipe Rhythm"
+
+- [ ] **Two looks** — S. Asked by Matt 2026-12-28: Sara's household keeps today's look; everyone else gets the name Recipe Rhythm and a new logo (option A, "Simmer", a bowl with steam drawn as a beat) in the same orange; both get every feature. The look is saved on the household (`households.look`). The letter stays in the code and is only shown to her household. _(Built 2026-12-28 on `claude/project-thread-pxuuo5`; prod migration and Sara's phone check owed.)_
+  - **Done when**, 1–6 each with an automated check:
+    1. a household other than Matt and Sara's shows "Recipe Rhythm" and the bowl, never "For My Wife", the letter or the Mother's Day card;
+    2. Matt and Sara's household shows "For My Wife", the heart with the S, and the letter in Settings;
+    3. a device nobody has signed in on shows Recipe Rhythm on the sign-in page, and Sara's device stays For My Wife after she signs out;
+    4. until the look is known the header is empty, never the wrong name; if it can't be read, her device keeps her look;
+    5. the browser tab, icons and home screen name follow the look; the heart icons keep their old addresses;
+    6. verify passes on preview, new households default to Recipe Rhythm, nobody can change a look from the app, and the undo restores the fingerprint exactly;
+    7. _(by hand)_ the migration is on prod, and Sara's phone still shows her icon, name and letter.
+- [ ] **Bowl icon in the iPhone app** — XS. The TestFlight app still has the white heart for everyone. Swap it for the bowl with the next build; an iPhone app has one name for everybody, but could offer the heart as an alternate icon for Sara.
+  - **Done when:** a TestFlight build shows the bowl icon and launch picture, and Matt has decided whether Sara gets the heart as an alternate.
+
 ## 🍝 Meal shapes (recipe + add-ons) — from her feedback, 2026-11-05
 
 Her planned meals come in three shapes: a whole recipe, a set of simple parts, or a recipe plus an add-on ("Penne alla Vodka + shrimp"). Decided: keep it subtle. A planned meal stays a name plus an optional link to one recipe; add-ons are plain text on the planned meal, never cookbook entries, no component records, no meal-builder screen.

@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import About from '../index'
+import { LookContext } from '../../../hooks/useLook'
+import { LOOKS } from '../../../lib/looks'
 import { SUBTITLE, LETTER_HEADING, LETTER_BODY } from '../copy'
 
 // ── Mocks required when rendering Preferences in test (c) ──────────────────
@@ -60,9 +62,11 @@ describe('About', () => {
 // ── Preferences entry-point ─────────────────────────────────────────────────
 
 describe('Preferences About entry-point', () => {
-  it('renders the About list-item with correct aria-label', async () => {
+  it('renders the About list-item with correct aria-label (For My Wife only)', async () => {
     render(
-      <Preferences userId={USER_ID} onOpenAbout={vi.fn()} />
+      <LookContext value={LOOKS['for-my-wife']}>
+        <Preferences userId={USER_ID} onOpenAbout={vi.fn()} />
+      </LookContext>
     )
     await waitFor(() =>
       expect(screen.getByRole('button', { name: /about this app/i })).toBeInTheDocument()

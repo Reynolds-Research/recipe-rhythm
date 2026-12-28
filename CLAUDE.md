@@ -25,8 +25,8 @@ The app has three primary user-facing surfaces:
 
 - `src/pages/` — top-level surfaces: AddRecipe (Forage), Vault, PrepTable
 - `src/components/` — shared UI: CalendarView, Preferences, MealNameConfirmSheet, Auth, Logo, ChefKnife
-- `src/lib/` — non-UI utilities: `supabase.js` (client), `household.js`, `plannedMeals.js`, `weekRange.js`, `weekSuggest.js`, `weekGroceries.js`, `cookNights.js`, `recommendations.js`, `analyzeRecipe.js`, `recipeDraft.js`
-- `src/hooks/` — custom hooks: `useSpeech.js`, `useHaptics.js`
+- `src/lib/` — non-UI utilities: `supabase.js` (client), `household.js`, `plannedMeals.js`, `weekRange.js`, `weekSuggest.js`, `weekGroceries.js`, `cookNights.js`, `recommendations.js`, `analyzeRecipe.js`, `recipeDraft.js`, `looks.js` (the two looks: "For My Wife" for Matt and Sara's household, "Recipe Rhythm" for everyone else; never write the app's name in a screen, use `useLook()`)
+- `src/hooks/` — custom hooks: `useSpeech.js`, `useHaptics.js`, `useLook.js`
 - `src/lib/__tests__/` and `src/pages/__tests__/` and `src/components/__tests__/` — Vitest tests, colocated next to what they test
 - `e2e/` — Playwright end-to-end tests
 - `supabase/migrations/` — timestamp-prefixed SQL migrations + a `verify_<timestamp>.sql` alongside each

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Sheet } from 'react-modal-sheet'
 import { Plus, X, Loader2, BookmarkPlus, Trash2 } from 'lucide-react'
 import Logo from '../../components/Logo'
+import { useLook } from '../../hooks/useLook'
 import { useHaptics } from '../../hooks/useHaptics'
 import RecipeCard from './RecipeCard'
 import { aiPauseMessage } from '../../lib/aiPause'
@@ -42,6 +43,7 @@ const STARTER_SUGGESTIONS = [
 const UNDO_MS = 8000
 
 export default function Vault({ userId, onAddRecipe }) {
+  const { name: lookName } = useLook()
   const {
     recipes,
     loading,
@@ -289,7 +291,7 @@ export default function Vault({ userId, onAddRecipe }) {
           <div className="w-11 shrink-0" aria-hidden="true" />
           <div className="flex-1 flex flex-col items-center text-center">
             <Logo className="w-8 h-8 mb-2" />
-            <h1 className="text-sm text-brand-600 font-bold tracking-widest uppercase">For My Wife</h1>
+            <h1 className="text-sm text-brand-600 font-bold tracking-widest uppercase">{lookName}</h1>
             <p className="text-lg text-gray-900 mt-1 font-serif italic">
               {searching && `${visibleRecipes.length} of `}
               {recipes.length} {recipes.length === 1 ? 'recipe' : 'recipes'}

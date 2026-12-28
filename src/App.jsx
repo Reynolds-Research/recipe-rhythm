@@ -3,6 +3,7 @@ import { BookOpen, CirclePlus, Loader2, Menu, CalendarDays } from 'lucide-react'
 import ChefKnife from './components/ChefKnife'
 import { supabase } from './lib/supabase'
 import { clearHouseholdCache } from './lib/household'
+import { LookContext, useHouseholdLook } from './hooks/useLook'
 import { onSharedRecipe } from './lib/nativeApp'
 import Auth from './components/Auth'
 import AddRecipe from './pages/AddRecipe'
@@ -39,6 +40,7 @@ export default function App() {
 
   // Wait for sign-in before collecting: until then it stays safe in the iPhone app.
   const signedInId = session?.user.id
+  const look = useHouseholdLook(signedInId)
   useEffect(() => {
     if (!signedInId) return
     const stop = onSharedRecipe((item) => {
@@ -58,7 +60,7 @@ export default function App() {
   }
 
   if (!session) {
-    return <Auth />
+    return <LookContext value={look}><Auth /></LookContext>
   }
 
   const userId = session.user.id
@@ -75,8 +77,9 @@ export default function App() {
   }
 
   return (
+    <LookContext value={look}>
     <div className="max-w-md mx-auto relative">
-      <MothersDayCard />
+      {look.letter && <MothersDayCard />}
       <button
         onClick={() => setMenuOpen(true)}
         className="btn-icon absolute top-[max(20px,env(safe-area-inset-top))] right-[max(20px,env(safe-area-inset-right))] z-50"
@@ -98,10 +101,10 @@ export default function App() {
           <Vault userId={userId} onAddRecipe={() => openPage('add')} />
         )}
         {/* TODO: convert page-state routing to <NavLink> + <Route> (react-router is already installed). */}
-        {page === 'settings' && (
+        {(page === 'settings' || (page === 'about' && !look.letter)) && (
           <Preferences userId={userId} onOpenAbout={() => setPage('about')} />
         )}
-        {page === 'about' && (
+        {page === 'about' && look.letter && (
           <About onBack={() => setPage('settings')} />
         )}
         {/* Once opened, Forage stays running (hidden) on other tabs, so a recipe
@@ -140,5 +143,6 @@ export default function App() {
       />
       <InstallPrompt />
     </div>
+    </LookContext>
   )
 }

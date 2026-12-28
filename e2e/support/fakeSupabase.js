@@ -172,6 +172,7 @@ export async function installFakeSupabase(page, { now, seed = {}, db = null, use
     cook_nights: [],
     week_ready: [],
     week_changes: [],
+    households: [{ id: HOUSEHOLD, name: 'Our kitchen', look: 'for-my-wife' }],
     ...structuredClone(seed),
     household_members: (members ?? [{ user_id: user.id }]).map((m) => ({ household_id: HOUSEHOLD, display_name: null, ...m })),
   }

@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { DndContext } from '@dnd-kit/core'
 import { ChevronLeft, ChevronRight, Loader2, Sparkles, Bookmark, X, CalendarPlus, User } from 'lucide-react'
 import Logo from '../../components/Logo'
+import { useLook } from '../../hooks/useLook'
 import { usePrepTable } from './usePrepTable'
 import DayButtons from './DayButtons'
 import DayRow from './DayRow'
@@ -33,6 +34,7 @@ function groceriesSubtitle(pt) {
 }
 
 export default function PrepTable({ userId, today }) {
+  const { name: lookName } = useLook()
   const pt = usePrepTable(userId, today ? { today } : undefined)
   const [tab, setTab] = useState('week')
   const [addTarget, setAddTarget] = useState(null)   // date | 'maybe' | null
@@ -58,7 +60,7 @@ export default function PrepTable({ userId, today }) {
     <div className="mobile-screen pb-28">
       <div className="bg-cream-100/30 border-b border-cream-100 px-5 py-5 text-center flex flex-col items-center">
         <Logo className="w-8 h-8 mb-2" />
-        <h1 className="text-sm text-brand-600 font-bold tracking-widest uppercase">For My Wife</h1>
+        <h1 className="text-sm text-brand-600 font-bold tracking-widest uppercase">{lookName}</h1>
         <p className="text-lg text-gray-900 mt-1 font-serif italic">Plan the week</p>
       </div>
 
