@@ -40,6 +40,7 @@ You need a new build only when something in `ios/` or `capacitor.config.json` ch
 
 Friends are "external testers", so Apple reviews the first build (PRD-010 phase 2). You need the internal group from above first.
 
+0. Set up the "Forgot password" email: [`password-reset-email.md`](password-reset-email.md). Without it, friends never get the code.
 1. In Vercel, set `VITE_CONTACT_EMAIL` (Production) to the address the privacy policy should show, then redeploy.
 2. Make an account in the app for Apple's reviewer, and add a few recipes to it. Not yours: they'll see what's in it.
 3. App Store Connect → TestFlight → **Test Information**: what the app does, a feedback email, your contact details, and the reviewer's sign-in. Where it asks for a privacy policy, use `https://recipe-rhythm.vercel.app/privacy`. In the notes, say that AI is optional and asks first, and that Delete my account is at the bottom of Settings.

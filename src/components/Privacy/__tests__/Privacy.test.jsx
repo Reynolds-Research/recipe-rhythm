@@ -13,7 +13,7 @@ const page = () => render(<MemoryRouter><PrivacyRoute /></MemoryRouter>)
 describe('the privacy policy', () => {
   it('names everyone who gets data, and how to delete it', () => {
     page()
-    for (const who of [/Anthropic/, /Supabase/, /Vercel/, /Google Fonts/, /Amazon/]) expect(screen.getAllByText(who).length).toBeGreaterThan(0)
+    for (const who of [/Anthropic/, /Supabase/, /Vercel/, /Google Fonts/, /Amazon/, /email service/]) expect(screen.getAllByText(who).length).toBeGreaterThan(0)
     expect(screen.getByText('Delete my account')).toBeInTheDocument()
   })
 

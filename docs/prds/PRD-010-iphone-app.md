@@ -74,6 +74,13 @@ The Share menu entry is a separate small program. It can't talk to the website, 
 - 2.4 A privacy policy page, linked from sign-in and Settings, with its own address (`/privacy`) for App Store Connect. It names who gets data and how to delete it.
 - 2.5 Sign-in doesn't say "For My Wife" to someone else's household. Done in #279 (two looks).
 - 2.6 A public TestFlight link works for one friend with no help.
+- 2.7 Someone who forgot their password can get back in without help, in the iPhone app and in a browser. Asked for by Matt 2026-12-28.
+  - "Forgot password?" on sign-in emails a code; the right code leads to choosing a new password, then into the app. A code, not a link, because a link opens in the browser instead of the app. A reset link still works if one is sent.
+  - It never says whether an email has an account. Asking for another code too soon looks like any other send, because Supabase only refuses that for real accounts. The one exception is an email that can't be sent at all: that shows an error, so a real outage isn't hidden. A wrong or old code, a refused email and a weak password each say what to do next.
+  - If the phone restarts the app while they read the email, it opens at the same step.
+  - The new password must be set (or the reset left) before the app opens. Leaving signs out this device only.
+  - The privacy policy names the email service.
+  - _(by hand)_ The email setup in `docs/password-reset-email.md` is done, and an account outside the Supabase team has reset its password in the iPhone app.
 
 ## 6. Not doing
 

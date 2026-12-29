@@ -67,6 +67,7 @@ export default function PolicyText() {
         <List>
           <li><strong>Supabase</strong> stores your account and your kitchen.</li>
           <li><strong>Vercel</strong> runs the website and its server.</li>
+          <li><strong>Resend</strong>, an email service, delivers the code when you forget your password, so it sees your email address.</li>
           <li><strong>Google</strong> supplies the app’s lettering (Google Fonts), so it sees your internet address and browser type when the app opens.</li>
           <li><strong>Recipe websites:</strong> when you add a link, our server opens that page. The site doesn’t learn who asked.</li>
           <li><strong>Amazon</strong> gets your grocery list only when you tap Send to Whole Foods.</li>
